@@ -33,6 +33,18 @@ PROBE = """() => {
   const cells = [...document.querySelectorAll('.stack td')];
   return {
     scrollWidth: document.documentElement.scrollWidth,
+    widest: (() => {
+      if (document.documentElement.scrollWidth <= innerWidth + 1) return null;
+      let best = null;
+      for (const e of document.body.querySelectorAll('*')) {
+        const r = e.getBoundingClientRect();
+        if (!r.width || r.right <= innerWidth + 1) continue;
+        if (best && r.right <= best.right) continue;
+        const name = e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).join('.') : '');
+        best = {sel: (e.parentElement && e.parentElement !== document.body ? (e.parentElement.id ? '#' + e.parentElement.id : e.parentElement.tagName.toLowerCase()) + ' > ' : '') + name, width: Math.round(r.width), right: Math.round(r.right), text: (e.textContent || '').trim().slice(0, 60)};
+      }
+      return best;
+    })(),
     width: innerWidth,
     radar: svgKids('#radar'),
     matrix: svgKids('#mx'),
@@ -87,6 +99,9 @@ async def check_view(browser, url, name, ctx_args, out):
 
     if p["scrollWidth"] > p["width"] + 1:
         fails.append(f"sideways scroll: page is {p['scrollWidth']}px wide in a {p['width']}px viewport")
+        w = p.get("widest")
+        if w:
+            fails.append(f"   widest element: {w['sel']} ({w['width']}px wide, right edge at {w['right']}px) \"{w['text']}\"")
     for key, label in [("radar", "radar chart"), ("matrix", "impact-effort matrix")]:
         if not p[key]:
             fails.append(f"{label} is empty")

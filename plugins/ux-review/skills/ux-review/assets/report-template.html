@@ -97,8 +97,10 @@ tr.top td:first-child{color:var(--red);font-weight:800}
 .card dt{font-size:13px;color:var(--mute)}
 .card dd{margin:0 0 10px}
 .src{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;font-size:15px;margin-top:12px}
-.src span:nth-child(even){white-space:nowrap;font-size:13px;font-weight:700}
-.st-ok{color:var(--ink)}.st-demo{color:var(--amber)}.st-no{color:var(--red)}
+.src>span{overflow-wrap:anywhere;min-width:0}
+.src span:nth-child(even){font-size:13px;font-weight:700;text-align:right}
+.src small{display:block;font-weight:400;color:var(--mute)}
+.st-ok{color:var(--ink)}.st-demo{color:var(--amb-t)}.st-no{color:var(--red)}
 .conf{margin-top:18px}
 .conf .meter{height:12px}
 details{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
@@ -117,7 +119,7 @@ footer{font-size:13px;color:var(--mute)}
 .chk small{display:block;color:var(--mute);font-size:13px}
 .mk{width:20px;height:20px;border-radius:50%;margin-top:2px;background:var(--ink)}
 .mk.p{background:var(--amber)}.mk.n{background:transparent;border:2px solid var(--red)}
-.st-pend{color:var(--amber)}
+.st-pend{color:var(--amb-t)}
 @media(max-width:700px){.checks{grid-template-columns:minmax(0,1fr)}.seg i{height:40px}}
 .plan{margin-top:20px;border-top:2px solid var(--ink)}
 .plan details{margin:0;border-top:0;border-bottom:1px solid var(--line);padding:0}
@@ -159,7 +161,7 @@ footer{font-size:13px;color:var(--mute)}
 .answers{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:4px 16px;font-size:15px;margin:6px 0 0}
 .answers dt{color:var(--mute);font-size:14px}
 .answers dd{margin:0}
-.answers dd.skip{color:var(--amber)}
+.answers dd.skip{color:var(--amb-t)}
 .pbody ul{margin:0;padding-left:1.2em}
 @media(max-width:600px){.st{font-size:13px;padding:6px 2px}.answers{grid-template-columns:minmax(0,1fr)}.answers dd{margin-bottom:6px}}
 .cv{display:block;min-width:0}
@@ -224,6 +226,32 @@ footer{font-size:13px;color:var(--mute)}
 .kpi .num.nd{color:var(--mute)}
 @media(max-width:760px){.trow{grid-template-columns:minmax(0,1fr) auto}.trow .segs{grid-column:1/-1;grid-row:2}.worst{grid-column:1/-1}.hr{grid-template-columns:2.6em minmax(0,1fr) 2.2em}.hr .meter,.hr .hrw{display:none}.tp-meta{grid-template-columns:minmax(0,1fr)}.tp-meta dd{margin-bottom:6px}}
 @media(max-width:600px){.stack.ops td:nth-child(8),.stack.ops td:nth-child(9),.stack.ops td:nth-child(10){display:none}.stack.ops td:nth-child(5),.stack.ops td:nth-child(6),.stack.ops td:nth-child(7){display:flex}.stack.wt td:nth-child(2) .cv,.stack.wt td:nth-child(7) .cv{text-align:left;flex:1}}
+.kpi .num small.kw,.kpi .num small.kx{display:inline;margin:0 .15em}
+.kpi .num small.kw{font-family:"Sofia Sans",system-ui,sans-serif;font-weight:600;font-size:.42em;letter-spacing:0;color:var(--mute)}
+.kpi .num small.kx{font-family:"Sofia Sans",system-ui,sans-serif;font-weight:600;font-size:.32em;letter-spacing:0;color:var(--mute);white-space:nowrap}
+.sg.f2::after{content:"!";font-size:11px;margin-left:1px}.sg.f3::after{content:"✕";font-size:10px;margin-left:2px}
+.launch{margin-top:22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:start;border:2px solid var(--ink);border-radius:6px;padding:14px 16px}
+.launch.no{border-color:var(--red)}
+.launch .vd{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:24px;line-height:1.1;white-space:nowrap}
+.launch.no .vd{color:var(--red)}
+.launch p{margin:0;font-size:15px;overflow-wrap:anywhere}
+.launch ul{margin:6px 0 0;padding-left:1.2em;font-size:15px}
+.entry{margin-top:14px;display:grid;gap:6px}
+.entry h3{font-size:14px;color:var(--mute);font-weight:600;margin:0}
+.erow{display:grid;grid-template-columns:minmax(0,14em) repeat(3,minmax(0,1fr));gap:8px;font-size:14px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+.erow>span{overflow-wrap:anywhere}
+.eh{color:var(--mute);font-size:13px}
+.blk{border-left:4px solid var(--red);padding:10px 14px;margin:14px 0;background:var(--bg)}
+.blk h3{font-size:15px;margin:0 0 6px;color:var(--red)}
+.blk ul{margin:0;padding-left:1.2em;font-size:15px}
+.prevs{display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0;font-size:15px}
+.prevs b{font-family:"Sofia Sans Condensed",sans-serif;font-size:26px;margin-right:4px}
+.pst{display:inline-block;font-size:12px;line-height:1.3;padding:1px 7px;border-radius:4px;border:1px solid var(--mute);white-space:nowrap}
+.pst-fixed{border-color:var(--ink)}.pst-open{border-color:var(--red);color:var(--red)}.pst-partial{border-color:var(--amber);color:var(--amb-t)}.pst-new{background:var(--red);border-color:var(--red);color:#fff}
+.xlist{margin:6px 0 0;padding-left:1.2em;font-size:15px}
+.xlist li{margin-bottom:4px;overflow-wrap:anywhere}
+.el{display:none}
+@media(max-width:600px){.launch{grid-template-columns:minmax(0,1fr)}.erow{grid-template-columns:repeat(3,minmax(0,1fr))}.erow>span:first-child{grid-column:1/-1}.erow.hd{display:none}.el{display:block;font-size:12px;color:var(--mute)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -245,15 +273,17 @@ footer{font-size:13px;color:var(--mute)}
 <span class="demo" data-t="label"></span>
 <h1 data-t="headline"></h1>
 <p class="lead" data-t="lead"></p>
+<div class="launch" id="launch"></div>
 <div class="kpis" id="kpis"></div>
 <p class="persona" id="persona"></p>
+<div class="entry" id="entry"></div>
 <div class="fric" id="friction" role="img" data-i18n-aria="aFric" aria-label=""></div>
 <div class="fleg" id="fleg"></div>
 <p class="lead" style="font-size:14px" data-t="tasksNote"></p>
 </div></header>
 
 <nav class="nav" data-i18n-aria="aNav" aria-label="">
-<a href="#lenses" data-i18n="navLenses"></a><a href="#walk" data-i18n="navWalk"></a><a href="#heur" data-i18n="navHeur"></a><a href="#matrix" data-i18n="navMatrix"></a><a href="#ops" data-i18n="navOps"></a><a href="#next" data-i18n="navNext"></a><a href="#plan" data-i18n="navPlan"></a><a href="#test" data-i18n="navTest"></a><a href="#data" data-i18n="navData"></a>
+<a href="#lenses" data-i18n="navLenses"></a><a href="#walk" data-i18n="navWalk"></a><a href="#heur" data-i18n="navHeur"></a><a href="#matrix" data-i18n="navMatrix"></a><a href="#ops" data-i18n="navOps"></a><a href="#next" data-i18n="navNext"></a><a href="#plan" data-i18n="navPlan"></a><a href="#test" data-i18n="navTest"></a><a href="#prev" data-i18n="navPrev"></a><a href="#data" data-i18n="navData"></a>
 </nav>
 <div id="tip" role="tooltip"></div>
 
@@ -287,6 +317,7 @@ footer{font-size:13px;color:var(--mute)}
 <section class="band alt" id="ops"><div class="wrap">
 <h2 data-t="opsH"></h2>
 <p data-t="opsP"></p>
+<div class="blk" id="blk"></div>
 <div class="chips" role="group" data-i18n-aria="aFilter" aria-label="">
 <button class="chip" data-f="all" aria-pressed="true" data-i18n="fAll"></button>
 <button class="chip" data-f="opt" aria-pressed="false" data-i18n="fOpt"></button>
@@ -317,6 +348,12 @@ footer{font-size:13px;color:var(--mute)}
 <div class="tp-after" id="tpAfter"></div>
 </div></section>
 
+<section class="band" id="prev"><div class="wrap">
+<h2 data-t="prevH"></h2>
+<p data-t="prevP"></p>
+<div class="prevs" id="prevCounts"></div>
+<div class="scroll"><table class="stack pv"><thead><tr><th>ID</th><th data-i18n="pvT"></th><th data-i18n="pvSt"></th><th data-i18n="pvSrc"></th></tr></thead><tbody id="prevBody"></tbody></table></div>
+</div></section>
 <section class="band alt" id="data"><div class="wrap">
 <div class="two" style="margin-top:0">
 <div>
@@ -325,6 +362,7 @@ footer{font-size:13px;color:var(--mute)}
 <div class="conf"><div class="lens" style="grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em"><span data-i18n="conf"></span><div class="meter"><i id="confBar"></i></div><b id="confNum"></b></div></div>
 <h3 style="margin-top:22px" data-i18n="answers"></h3>
 <dl class="answers" id="answers"></dl>
+<div id="extra"></div>
 </div>
 <div class="src" id="src"></div>
 </div>
@@ -336,9 +374,65 @@ footer{font-size:13px;color:var(--mute)}
 
 <script type="application/json" id="audit">
 {
+ "skill": "ux-review",
  "lang": "en",
  "title": "UX review: demo report (Parcelly)",
+ "site": "parcelly.example",
+ "audited": "2026-11-20",
+ "next_audit": "2027-02-20",
  "persona": "Owner of a small online shop shipping 50–300 parcels a month; first visit, often on a phone between orders.",
+ "arrival": {
+  "query": "shipping label app for a small shop",
+  "source": "Google, organic",
+  "page": "Home page"
+ },
+ "persona_src": [
+  {
+   "a": "Small online shop, 50–300 parcels a month",
+   "src": "owner"
+  },
+  {
+   "a": "Often on a phone between orders",
+   "src": "analytics"
+  },
+  {
+   "a": "Arrives from a search for a label app",
+   "src": "search"
+  },
+  {
+   "a": "First visit, no shipping software yet",
+   "src": "assumption"
+  }
+ ],
+ "entry": [
+  {
+   "page": "Home page",
+   "what": "y",
+   "forMe": "y",
+   "next": "p",
+   "note": "Two equal buttons: “Start free” and “See demo”"
+  },
+  {
+   "page": "Pricing",
+   "what": "p",
+   "forMe": "y",
+   "next": "n",
+   "note": "Plan names only; no label price on the first screen"
+  },
+  {
+   "page": "Sign-up",
+   "what": "y",
+   "forMe": "y",
+   "next": "y"
+  },
+  {
+   "page": "Store connection",
+   "what": "y",
+   "forMe": "p",
+   "next": "y",
+   "note": "Lists two platforms; others are in a dropdown"
+  }
+ ],
  "text": {
   "label": "Demo report: “Parcelly” is a fictional shipping-label app; all pages, numbers and findings are made up",
   "headline": "Shop owners give up at the [[label price]]: it appears only after sign-up",
@@ -367,7 +461,8 @@ footer{font-size:13px;color:var(--mute)}
    "Each task was walked in a browser at 1280px and repeated on a 390px phone view; nothing was submitted or paid.",
    "Forms and error messages were read from the page; the store connection was tried with a test store.",
    "The header and checkout were walked with the keyboard; an accessibility scanner ran on four pages.",
-   "Issues were tagged with Nielsen's heuristics, given a severity and ranked by ICE; the top three got alternatives, a threshold and a pre-mortem."
+   "Issues were tagged with Nielsen's heuristics, given a severity and ranked by ICE; the top three got alternatives, a threshold and a pre-mortem.",
+   "claims.py listed 52 claims; a separate reviewer traced them to the walk notes and samples: 50 confirmed, 2 corrected, 0 left unresolved."
   ],
   "footer": "demo data"
  },
@@ -683,6 +778,7 @@ footer{font-size:13px;color:var(--mute)}
  ],
  "ops": [
   {
+   "key": "pricing-calculator",
    "t": "Show label prices and a monthly cost calculator on the pricing page",
    "l": "dec",
    "ln": "Decision support",
@@ -700,6 +796,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 6
   },
   {
+   "key": "import-empty-state",
    "t": "Replace the endless import spinner with a clear empty state",
    "l": "state",
    "ln": "Error states",
@@ -717,6 +814,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 8
   },
   {
+   "key": "chat-bubble-buy",
    "t": "Move the chat bubble off the “Buy label” button on phones",
    "l": "mob",
    "ln": "Mobile",
@@ -734,6 +832,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 9
   },
   {
+   "key": "signup-fields",
    "t": "Cut sign-up to 3 fields and show password rules up front",
    "l": "form",
    "ln": "Forms",
@@ -751,6 +850,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 7
   },
   {
+   "key": "sync-error",
    "t": "Write a plain error and a visible “Reconnect” button for failed syncs",
    "l": "state",
    "ln": "Error states",
@@ -768,6 +868,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 7
   },
   {
+   "key": "no-card-note",
    "t": "Say “No card needed” next to the sign-up button",
    "l": "trust",
    "ln": "Trust",
@@ -784,6 +885,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 10
   },
   {
+   "key": "carrier-sort",
    "t": "Sort carriers by price and add parcel presets",
    "l": "form",
    "ln": "Forms",
@@ -801,6 +903,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 6
   },
   {
+   "key": "parcel-keypad",
    "t": "Use number keypads and units in the parcel fields on phones",
    "l": "mob",
    "ln": "Mobile",
@@ -817,6 +920,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 9
   },
   {
+   "key": "help-search",
    "t": "Make help search understand shop owners' words",
    "l": "copy",
    "ln": "Microcopy",
@@ -834,6 +938,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 8
   },
   {
+   "key": "store-permissions",
    "t": "Explain each store permission in one line",
    "l": "trust",
    "ln": "Trust",
@@ -850,6 +955,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 7
   },
   {
+   "key": "video-captions",
    "t": "Add captions and a sound hint to the demo video",
    "l": "a11y",
    "ln": "Accessibility",
@@ -866,6 +972,7 @@ footer{font-size:13px;color:var(--mute)}
    "E": 8
   },
   {
+   "key": "rates-preview",
    "t": "A rates preview without an account: paste a postcode, see real label prices",
    "l": "dec",
    "ln": "Decision support",
@@ -1235,27 +1342,47 @@ footer{font-size:13px;color:var(--mute)}
   {
    "name": "Walkthrough in a browser (desktop and 390px)",
    "note": "used",
-   "status": "ok"
+   "status": "ok",
+   "date": "2026-11-20",
+   "via": "opened"
   },
   {
    "name": "Keyboard walk and accessibility scanner",
    "note": "used",
-   "status": "ok"
+   "status": "ok",
+   "date": "2026-11-20",
+   "via": "opened"
   },
   {
    "name": "Test store connection",
    "note": "used",
-   "status": "ok"
+   "status": "ok",
+   "date": "2026-11-20",
+   "via": "opened"
   },
   {
    "name": "Analytics (sample)",
    "note": "sample",
-   "status": "demo"
+   "status": "demo",
+   "id": "analytics",
+   "period": "2026-08-22..2026-11-19",
+   "via": "export"
+  },
+  {
+   "id": "search",
+   "name": "Search Console (top queries)",
+   "note": "top 1000 queries",
+   "status": "demo",
+   "period": "2026-08-22..2026-11-19",
+   "via": "export"
   },
   {
    "name": "Support tickets (sample)",
    "note": "sample",
-   "status": "demo"
+   "status": "demo",
+   "id": "support",
+   "period": "2026-09-01..2026-11-19",
+   "via": "export"
   },
   {
    "name": "Session recordings",
@@ -1286,7 +1413,10 @@ footer{font-size:13px;color:var(--mute)}
   },
   "heuristics": {
    "g": "usability rules of thumb",
-   "d": "Here, Nielsen's 10 principles; H1–H10 in the tables."
+   "d": "Here, Nielsen's 10 principles; H1–H10 in the tables.",
+   "aliases": [
+    "heuristic"
+   ]
   },
   "Severity": {
    "g": "how bad for the user",
@@ -1294,7 +1424,10 @@ footer{font-size:13px;color:var(--mute)}
   },
   "empty state": {
    "g": "screen with nothing yet",
-   "d": "What a screen shows when there is no data, such as a store with no orders. A good one says why and what to do next."
+   "d": "What a screen shows when there is no data, such as a store with no orders. A good one says why and what to do next.",
+   "aliases": [
+    "empty states"
+   ]
   },
   "inputmode": {
    "g": "keyboard hint",
@@ -1328,7 +1461,27 @@ footer{font-size:13px;color:var(--mute)}
    "g": "sales tax number",
    "d": "A company tax number; here asked at sign-up although it is only needed for invoices."
   }
- }
+ },
+ "decisions": [
+  {
+   "id": "D1",
+   "what": "The free plan stays limited to 20 labels a month",
+   "cost": "some shops leave at the limit",
+   "src": "Owner answer"
+  }
+ ],
+ "attachments": [
+  {
+   "name": "Walk evidence: page text, fields, fold and Tab log at 1280 and 390px",
+   "path": "walk/",
+   "note": "walk.py output"
+  },
+  {
+   "name": "Fact-check list",
+   "path": "claims.md",
+   "rows": 52
+  }
+ ]
 }
 </script>
 
@@ -1353,7 +1506,13 @@ const UI={
   tpWho:"Учасники",tpN:"Скільки",tpMethod:"Формат",tpBefore:"Перед сесією",tpStart:"Старт",tpOk:"Успіх",tpWatch:"Що спостерігати",tpAsk:"Спитати після",tpMeasure:"Що вимірювати",tpAfter:"Після сесій",
   hIssues:"проблем",hNone:"не порушено",
   groups:{base:"Основа",find:"Знайти й зрозуміти",act:"Діяти й виправляти",decide:"Вирішити впевнено",reach:"Доступно всім"},
-  qWin:"Швидкі перемоги",qBig:"Великі ставки",qSmall:"Дрібниці",qPit:"Пастки часу",axE:"Зусилля →",axI:"Вплив →",noData:"немає даних"},
+  qWin:"Швидкі перемоги",qBig:"Великі ставки",qSmall:"Дрібниці",qPit:"Пастки часу",axE:"Зусилля →",axI:"Вплив →",noData:"немає даних",
+  navPrev:"Зміни",prevH:"Що змінилося з минулого аудиту",pvT:"Знахідка",pvSt:"Стан",pvSrc:"Джерело",
+  pst:{fixed:"виправлено",partial:"частково",open:"відкрито",new:"нове",na:"неактуально",decided:"вирішено"},
+  cand:"Кандидат",base:"Поточний сайт",rdy:"Готовий до запуску",nrdy:"Не готовий до запуску",lblock:"Блокери",
+  eH:"П'ятисекундний тест: перший екран на 390px",ePage:"Сторінка",eWhat:"Що це",eMe:"Для мене",eNext:"Що далі",
+  blkH:"Блокери (серйозність 4): виправити незалежно від ICE",rank:"місце",decided:"Вирішено — не пропонувати знову",cost:"ціна",attach:"Додатки",rerun:"Повторити аудит",
+  srcSt:{ok:"є",demo:"частково",no:"немає"},stopped:["зупинена","зупинені","зупинених"]},
  en:{locale:"en-US",navLenses:"Lenses",navWalk:"Tasks",navHeur:"Heuristics",navMatrix:"Matrix",navOps:"Issues",navNext:"Next steps",navPlan:"Full plan",navTest:"Usability test",navData:"Data",
   aNav:"Sections",aFric:"Key task steps coloured by friction",aRadar:"UX lens scores radar",aMatrix:"Impact–effort matrix",aFilter:"Filter",
   fAll:"All",fOpt:"Fix",fEx:"Rethink",fSev:"Major and blockers",thOp:"Issue",thWhere:"Where",thLens:"Lens",thSev:"Severity",thType:"Type",
@@ -1369,7 +1528,13 @@ const UI={
   tpWho:"Participants",tpN:"How many",tpMethod:"Format",tpBefore:"Before the session",tpStart:"Start",tpOk:"Success",tpWatch:"Watch for",tpAsk:"Ask afterwards",tpMeasure:"What to measure",tpAfter:"After the sessions",
   hIssues:"issues",hNone:"not broken",
   groups:{base:"Foundations",find:"Find and understand",act:"Act and recover",decide:"Decide with confidence",reach:"Reach everyone"},
-  qWin:"Quick wins",qBig:"Big bets",qSmall:"Small fixes",qPit:"Time sinks",axE:"Effort →",axI:"Impact →",noData:"no data"}
+  qWin:"Quick wins",qBig:"Big bets",qSmall:"Small fixes",qPit:"Time sinks",axE:"Effort →",axI:"Impact →",noData:"no data",
+  navPrev:"Changes",prevH:"Since the last audit",pvT:"Finding",pvSt:"State",pvSrc:"Source",
+  pst:{fixed:"fixed",partial:"partly fixed",open:"still open",new:"new",na:"no longer applies",decided:"decided"},
+  cand:"Candidate",base:"Baseline",rdy:"Ready to launch",nrdy:"Not ready to launch",lblock:"Blockers",
+  eH:"Five-second test: first screen at 390px",ePage:"Page",eWhat:"What is this",eMe:"For me",eNext:"What next",
+  blkH:"Blockers (severity 4): fix them whatever their ICE rank",rank:"rank",decided:"Decided — do not re-propose",cost:"cost",attach:"Attachments",rerun:"Re-run on",
+  srcSt:{ok:"ok",demo:"partial",no:"missing"},stopped:["stopped","stopped"]}
 };
 const LG=(document.documentElement.lang||"en").slice(0,2);
 const L=UI[LG]||UI.en,HN=HEUR[LG]||HEUR.en;
@@ -1385,17 +1550,30 @@ const sorted=[...ops].sort((a,b)=>b.ice-a.ice||b.sev-a.sev||a.id-b.id);
 const top3=sorted.slice(0,3).map(o=>o.id);
 const plans=D.plans||{},detail=D.detail||{};
 const sources=(D.sources||[]).map(s=>[s.name,s.note,s.status]);
-const GL={};Object.entries(RAW.glossary||{}).forEach(([k,v])=>GL[k]={g:esc(v.g),d:esc(v.d)});
+const GL={},ALIAS={};Object.entries(RAW.glossary||{}).forEach(([k,v])=>{GL[k]={g:esc(v.g),d:esc(v.d)};(v.aliases||[]).forEach(a=>{if(a&&!(a in ALIAS))ALIAS[a]=k})});
 const health=lenses.length?Math.round(lenses.reduce((a,b)=>a+b.s,0)/lenses.length):0;
 const qw=ops.filter(o=>o.I>=6&&o.eff<=5).length;
 const conf=sources.length?Math.round(sources.reduce((a,s)=>a+(s[2]=="ok"?1:s[2]=="demo"?.6:0),0)/sources.length*100):0;
-const done=tasks.filter(t=>t.out=="ok").length,blockers=tasks.reduce((a,t)=>a+(t.steps||[]).filter(s=>s.f===3).length,0);
-const tok=v=>String(v).replace(/\{(health|qw|n|conf|done|tasks|blockers)\}/g,(_,k)=>({health,qw,n:ops.length,conf,done,tasks:tasks.length,blockers})[k]);
+// A task stopped on purpose (a submit we must not press) is left out of the "done" denominator.
+const done=tasks.filter(t=>t.out=="ok").length,stopped=tasks.filter(t=>t.out=="stop").length,blockers=tasks.reduce((a,t)=>a+(t.steps||[]).filter(s=>s.f===3).length,0);
+const plural=(n,f)=>{if(LG=="uk"||LG=="ru"){const a=Math.abs(n)%100,b=a%10;return f[b==1&&a!=11?0:b>=2&&b<=4&&(a<12||a>14)?1:2]}return f[n==1?0:f.length-1]};
+const pct=v=>{v=+v;const d=v!==0&&Math.abs(v)<1?2:Math.abs(v)<10?1:0;return (+v.toFixed(d)).toLocaleString(L.locale)+"%"};
+const tok=v=>String(v).replace(/\{(health|qw|n|conf|done|tasks|blockers)\}/g,(_,k)=>({health,qw,n:ops.length,conf,done,tasks:tasks.length-stopped,blockers})[k]);
 const rich=v=>tok(v).replace(/\[\[(.+?)\]\]/g,'<span class="red">$1</span>');
-const T=D.text||{};
+const T={prevH:L.prevH,...(D.text||{})};
 document.querySelectorAll("[data-t]").forEach(e=>{const v=T[e.dataset.t];if(v==null||v===""||(Array.isArray(v)&&!v.length)){e.remove();return}e.innerHTML=Array.isArray(v)?v.map((x,i)=>`<p>${i+1}. ${rich(x)}</p>`).join(""):(e.dataset.t=="footer"?" · ":"")+rich(v)});
-document.getElementById("kpis").innerHTML=(D.kpis||[]).map(k=>{const nd=k.v==null||k.v==="";return `<div class="kpi"><div class="num${nd?" nd":k.hot?" red":""}">${nd?"—":tok(k.v)}</div><small>${tok(k.l)}${nd?" · "+L.noData:""}</small></div>`}).join("");
-const pe=document.getElementById("persona");if(D.persona)pe.innerHTML=`<b>${L.persona}:</b> ${D.persona}`;else pe.remove();
+// Words inside a KPI figure ("3 of 5", "3 з 5") go in the body font: some display glyphs read as digits.
+const kpiv=v=>{const raw=String(v),x=tok(raw);let h=/\d/.test(x)?x.replace(/(^|\s)([^\s\d%/+−–.,:×-][^\s\d]*)(?=\s|$)/gu,'$1<small class="kw">$2</small>'):x;if(stopped&&/\{tasks\}/.test(raw))h+=` <small class="kx">(+${stopped} ${plural(stopped,L.stopped)})</small>`;return h};
+document.getElementById("kpis").innerHTML=(D.kpis||[]).map(k=>{const nd=k.v==null||k.v==="";return `<div class="kpi"><div class="num${nd?" nd":k.hot?" red":""}">${nd?"—":kpiv(k.v)}</div><small>${tok(k.l)}${nd?" · "+L.noData:""}</small></div>`}).join("");
+// launch readiness verdict
+const LA=D.launch,lae=document.getElementById("launch");
+if(LA&&LA.candidate){const sev4=ops.filter(o=>o.sev==4),ready=LA.ready!=null?LA.ready:!(sev4.length||tasks.some(t=>t.out=="fail")||(LA.blockers||[]).length);lae.classList.toggle("no",!ready);
+ lae.innerHTML=`<span class="vd">${ready?"✓ "+L.rdy:"✕ "+L.nrdy}</span><div><p><b>${L.cand}:</b> ${LA.candidate}${LA.baseline?` · <b>${L.base}:</b> ${LA.baseline}`:""}</p>${(LA.blockers||[]).length?`<p style="margin-top:6px"><b>${L.lblock}:</b></p><ul>${LA.blockers.map(b=>`<li>${b}</li>`).join("")}</ul>`:""}</div>`}else lae.remove();
+const pe=document.getElementById("persona");if(D.persona)pe.innerHTML=`<b>${L.persona}:</b> ${D.persona}`+(D.arrival&&(D.arrival.query||D.arrival.source)?` · ${[D.arrival.query?`“${D.arrival.query}”`:"",D.arrival.source||""].filter(Boolean).join(", ")}`:"");else pe.remove();
+// five-second test per entry page
+const ENT=D.entry||[],ene=document.getElementById("entry");
+const ynm=v=>{const k=v==null?"x":v;return `<span class="cw cw-${k}">${k=="y"?"✓ ":k=="n"?"✕ ":k=="p"?"~ ":""}${L.cw[k]}</span>`};
+if(ENT.length)ene.innerHTML=`<h3>${L.eH}</h3><div class="erow hd"><span class="eh">${L.ePage}</span><span class="eh">${L.eWhat}</span><span class="eh">${L.eMe}</span><span class="eh">${L.eNext}</span></div>`+ENT.map(e=>`<div class="erow"><span>${e.page}${e.note?`<br><small class="where" style="white-space:normal">${e.note}</small>`:""}</span><span><small class="el">${L.eWhat}</small>${ynm(e.what)}</span><span><small class="el">${L.eMe}</small>${ynm(e.forMe)}</span><span><small class="el">${L.eNext}</small>${ynm(e.next)}</span></div>`).join("");else ene.remove();
 // friction strip
 const fcls=f=>f==null?"fn":"f"+f;
 const worstOf=t=>{let w=null;(t.steps||[]).forEach((s,i)=>{if(s.f!=null&&(w==null||s.f>w.f))w={...s,i:i+1}});return w};
@@ -1421,6 +1599,8 @@ const wrapCells=()=>document.querySelectorAll(".stack td").forEach(td=>{if(td.fi
 const sevB=s=>`<span class="sev s${s}">${s} · ${L.sev[s]}</span>`;
 const renderTable=f=>{tb.innerHTML=sorted.filter(o=>f=="all"||(f=="s34"?o.sev>=3:o.x==f)).map(o=>`<tr class="${top3.includes(o.id)?"top":""}"><td class="n">${o.id}</td><td>${o.t} <span class="ev ${o.ev}">${o.ev=="obs"?L.obs:L.hyp}</span></td><td><span class="where">${whereOf(o)}</span></td><td><span class="tag">${ic(o.l)}${o.ln}</span></td><td>${sevB(o.sev)}</td><td><span class="type ${o.x}">${o.x=="ex"?L.ex:L.opt}</span></td><td><div class="ice"><b class="n">${o.ice}<small class="icef"> = ${o.I}×${o.C}×${o.E}</small></b><div class="meter"><i style="width:${o.ice/sorted[0].ice*100}%"></i></div></div></td><td class="n">${o.I}</td><td class="n">${o.C}</td><td class="n">${o.E}</td></tr>`).join("")};
 renderTable("all");
+const sev4=sorted.filter(o=>o.sev==4),blk=document.getElementById("blk");
+if(sev4.length)blk.innerHTML=`<h3>✕ ${L.blkH}</h3><ul>${sev4.map(o=>`<li><b>#${o.id}</b> ${o.t} <span class="where">· ${L.rank} ${sorted.indexOf(o)+1} · ICE ${o.ice}</span></li>`).join("")}</ul>`;else blk.remove();
 document.querySelectorAll("#ops .chip").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#ops .chip").forEach(c=>c.setAttribute("aria-pressed",c===b));renderTable(b.dataset.f);wrapTerms(tb);wrapCells()}));
 document.getElementById("cards").innerHTML=top3.map(id=>{const o=ops.find(x=>x.id==id),p=plans[id]||{};return `<article class="card"><div class="num">#${id}</div><h3>${o.t}</h3><span class="tag" style="color:var(--mute)">${ic(o.l)}${o.ln} · ${whereOf(o)} · ICE ${o.ice}</span><dl>${p.h?`<dt>${L.hypo}</dt><dd>${p.h}</dd>`:""}${p.m?`<dt>${L.metricOk}</dt><dd>${p.m}</dd>`:""}${p.t?`<dt>${L.test}</dt><dd>${p.t}</dd>`:""}</dl></article>`}).join("");
 document.getElementById("planList").innerHTML=sorted.map(o=>{const d={why:"",steps:[],metric:"",effort:"",risk:"",...detail[o.id]},t=top3.includes(o.id),v=d.test||{};return `<details class="${t?"top":""}"${t?" open":""}><summary><span class="num">${o.id}</span><span class="ttl">${o.t}<small><span class="tag">${ic(o.l)}${o.ln}</span><span>${whereOf(o)}</span>${sevB(o.sev)}<span>ICE ${o.ice}</span><span>${o.x=="ex"?L.ex:L.opt}</span><span>${d.effort}</span><span class="ev ${o.ev}">${o.ev=="obs"?L.obs:L.hyp}</span></small></span><span class="arr" aria-hidden="true">▾</span></summary><div class="pbody"><div><h4>${L.why}</h4><p>${d.why}</p>${d.change?`<h4>${L.change}</h4><p>${d.change}</p>`:""}<dl class="facts"><dt>${L.heurL}</dt><dd>${o.h.length?o.h.map(h=>h+" "+HN[+h.slice(1)-1]).join("; "):"—"}</dd><dt>${L.metric}</dt><dd>${d.metric}</dd><dt>${L.effort}</dt><dd>${d.effort}</dd><dt>${L.risk}</dt><dd>${d.risk}</dd>${d.rtype?`<dt>${L.rtype}</dt><dd>${d.rtype}</dd><dt>${L.thr}</dt><dd>${d.thr}</dd>`:""}</dl>${d.pm?`<h4>${L.pm}</h4><p>${d.pm}</p>`:""}</div><div><h4>${L.todo}</h4><ol>${d.steps.map(s=>`<li>${s}</li>`).join("")}</ol>${v.task?`<h4>${L.verify}</h4><dl class="facts"><dt>${L.vTask}</dt><dd>${v.task}</dd>${v.success?`<dt>${L.vOk}</dt><dd>${v.success}</dd>`:""}${v.watch?`<dt>${L.vWatch}</dt><dd>${v.watch}</dd>`:""}</dl>`:""}${d.alt?`<h4>${L.alt}</h4><ul>${d.alt.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${d.copy?`<h4>${L.copy}</h4><ul>${d.copy.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}</div></div></details>`}).join("");
@@ -1433,13 +1613,22 @@ if(tp){document.getElementById("tpMeta").innerHTML=[[L.tpWho,tp.who],[L.tpN,tp.n
  document.getElementById("tpAfter").innerHTML=(tp.measure&&tp.measure.length?`<h3>${L.tpMeasure}</h3><ul>${tp.measure.map(m=>`<li>${m}</li>`).join("")}</ul>`:"")+(tp.after?`<h3 style="margin-top:14px">${L.tpAfter}</h3><p>${tp.after}</p>`:"");
 }else{document.getElementById("test").remove();document.querySelector('.nav a[href="#test"]').remove()}
 document.getElementById("answers").innerHTML=(D.answers||[]).map(a=>`<dt>${a.q}</dt><dd${a.skipped?' class="skip"':""}>${a.a}</dd>`).join("");
-document.getElementById("src").innerHTML=sources.map(s=>`<span>${s[0]}</span><span class="st-${s[2]}">${s[1]}</span>`).join("");
+document.getElementById("src").innerHTML=(D.sources||[]).map(s=>{const sub=[s.period,s.via,s.date].filter(Boolean).join(" · ");return `<span>${s.name}${sub?`<small>${sub}</small>`:""}</span><span class="st-${s.status}">${s.status=="no"?"✕ ":s.status=="demo"?"~ ":""}${L.srcSt[s.status]||s.status}${s.note?`<small>${s.note}</small>`:""}</span>`}).join("");
+{const x=[];if((D.decisions||[]).length)x.push(`<h3 style="margin-top:22px">${L.decided}</h3><ul class="xlist">${D.decisions.map(d=>`<li><b>${d.id}</b> ${d.what}${d.cost?` <span class="where">(${L.cost}: ${d.cost})</span>`:""}</li>`).join("")}</ul>`);
+ if((D.attachments||[]).length)x.push(`<h3 style="margin-top:22px">${L.attach}</h3><ul class="xlist">${D.attachments.map(a=>`<li><code>${a.path||a.name}</code> — ${a.name}${a.rows!=null?` (${a.rows})`:""}${a.note?`: ${a.note}`:""}</li>`).join("")}</ul>`);
+ if(D.next_audit)x.push(`<p style="margin-top:22px"><b>${L.rerun}:</b> ${D.next_audit}</p>`);
+ const ex=document.getElementById("extra");if(x.length)ex.innerHTML=x.join("");else ex.remove()}
+const PV=D.prev||[];
+if(PV.length){const ord=["fixed","partial","open","new","decided","na"];document.getElementById("prevCounts").innerHTML=ord.map(k=>[k,PV.filter(p=>p.st==k).length]).filter(x=>x[1]).map(([k,n])=>`<span><b>${n}</b>${L.pst[k]}</span>`).join("");
+ document.getElementById("prevBody").innerHTML=PV.map(p=>`<tr><td>${p.id||""}</td><td>${p.t}${p.note?`<br><small class="where" style="white-space:normal">${p.note}</small>`:""}</td><td><span class="pst pst-${p.st}">${p.st=="open"?"✕ ":p.st=="fixed"?"✓ ":""}${L.pst[p.st]||p.st}</span></td><td>${p.src||""}</td></tr>`).join("")}
+else{document.getElementById("prev").remove();document.querySelector('.nav a[href="#prev"]').remove()}
 const cb=document.getElementById("confBar");cb.style.width=conf+"%";cb.className=conf<40?"low":conf<70?"mid":"";
-document.getElementById("confNum").textContent=conf+"%";
+document.getElementById("confNum").textContent=pct(conf);
 // tooltips
-const keys=Object.keys(GL).sort((a,b)=>b.length-a.length);
+const keys=[...Object.keys(GL),...Object.keys(ALIAS).filter(a=>!(a in GL))].sort((a,b)=>b.length-a.length);
+const termOf=k=>GL[k]?k:ALIAS[k];
 const rx=keys.length?new RegExp("(?<![A-Za-zА-Яа-яІіЇїЄєҐґ0-9])("+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![A-Za-zА-Яа-яІіЇїЄєҐґ0-9])","g"):null;
-const wrapTerms=root=>{if(!rx)return;root.querySelectorAll("p,li,td,dd,h3,.lab,.ttl").forEach(el=>{if(el.closest("nav,svg,.chips,#tip,.gloss,summary .tag"))return;const seen=new Set();const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(".t,code,svg,button,.out,.sev,.ev")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const nodes=[];while(w.nextNode())nodes.push(w.currentNode);nodes.forEach(n=>{const s=n.nodeValue;rx.lastIndex=0;if(!rx.test(s))return;rx.lastIndex=0;const f=document.createDocumentFragment();let last=0,m;while(m=rx.exec(s)){const k=m[1];if(seen.has(k))continue;seen.add(k);f.append(s.slice(last,m.index));const b=document.createElement("button");b.className="t";b.type="button";b.dataset.k=k;b.textContent=k;f.append(b);last=m.index+k.length}if(last){f.append(s.slice(last));n.replaceWith(f)}})})};
+const wrapTerms=root=>{if(!rx)return;root.querySelectorAll("p,li,td,dd,h3,.lab,.ttl").forEach(el=>{if(el.closest("nav,svg,.chips,#tip,.gloss,summary .tag"))return;const seen=new Set();const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(".t,code,svg,button,.out,.sev,.ev")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const nodes=[];while(w.nextNode())nodes.push(w.currentNode);nodes.forEach(n=>{const s=n.nodeValue;rx.lastIndex=0;if(!rx.test(s))return;rx.lastIndex=0;const f=document.createDocumentFragment();let last=0,m;while(m=rx.exec(s)){const k=termOf(m[1]);if(seen.has(k))continue;seen.add(k);f.append(s.slice(last,m.index));const b=document.createElement("button");b.className="t";b.type="button";b.dataset.k=k;b.textContent=m[1];f.append(b);last=m.index+m[1].length}if(last){f.append(s.slice(last));n.replaceWith(f)}})})};
 wrapTerms(document.body);
 wrapCells();
 document.getElementById("gloss").innerHTML=Object.keys(GL).sort((a,b)=>a.localeCompare(b)).map(k=>`<dt>${esc(k)}</dt><dd>${GL[k].d}</dd>`).join("");
