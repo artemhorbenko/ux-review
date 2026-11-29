@@ -66,6 +66,18 @@ m = re.search(r'id="audit">\n?(.*?)\n?</script>', t, re.S)
 assert json.loads(m.group(1).replace("<\\/", "</")) == json.load(open(f"{s}/assets/example-audit.en.json", encoding="utf-8"))
 PYEOF
 
+# "<!--" or "</script>" in audit text keeps the embedded JSON valid and inert
+$PY - $S <<'PYEOF' && ok "embedded JSON survives <!-- and </script> in text" || no "embedded JSON breaks on <!--"
+import json, re, sys
+sys.path.insert(0, sys.argv[1] + "/scripts")
+from build_report import build
+a = json.load(open(sys.argv[1] + "/assets/example-audit.en.json", encoding="utf-8"))
+a["title"] = "Fix <!-- this --> and </script><script>alert(1)</script>"
+page = build(a, open(sys.argv[1] + "/assets/report-template.html", encoding="utf-8").read())
+blk = re.search(r'<script type="application/json" id="audit">\n?(.*?)\n?</script>', page, re.S).group(1)
+assert json.loads(blk)["title"] == a["title"] and "<!--" not in blk and "</" not in blk
+PYEOF
+
 # rendered page: "(+N stopped)" only on the completion KPI; an empty glossary key does not hang the page
 if $PY -c "import playwright" 2>/dev/null; then
   $PY $S/scripts/build_report.py "$T/in/variant-kpi-tasks.json" "$T/kpi.html" >/dev/null 2>&1
@@ -97,12 +109,18 @@ if $PY -c "import playwright" 2>/dev/null; then
   sleep 1
   $PY $S/scripts/walk.py "http://127.0.0.1:$PORT/" "http://127.0.0.1:$PORT/uk.html" --out "$T/walk" --pause 0 --tabs 8 >"$T/walk.log" 2>&1 \
     && ok "walk.py runs" || { no "walk.py runs"; cat "$T/walk.log"; }
+  $PY $S/scripts/walk.py "http://127.0.0.1:$PORT/wall.html" --out "$T/wall" --pause 0 --tabs 0 --widths 1280 >"$T/wall.log" 2>&1
+  $PY - "$T/wall" <<'PYEOF' && ok "walk.py passes raw HTML to the challenge check (script-only marker)" || { no "walk.py challenge from raw HTML"; cat "$T/wall.log"; }
+import json, os, sys
+idx = json.load(open(os.path.join(sys.argv[1], "index.json")))
+assert idx and "_cf_chl_opt" in (idx[0]["challenge"] or ""), idx
+PYEOF
   kill $SRV 2>/dev/null; wait $SRV 2>/dev/null
-  $PY - "$T/walk" "$T/server.log" <<'PYEOF' && ok "walk.py guards (no submit, no navigation, popup closed, WebSocket, port-proof host block, offline Tab pass, consent-only reject)" || no "walk.py guards"
+  $PY - "$T/walk" "$T/server.log" <<'PYEOF' && ok "walk.py guards (no submit, no navigation, popup closed, WebSocket, port-proof host block, offline Tab pass and reject click, consent-only reject)" || no "walk.py guards"
 import json, os, sys
 d, srv = sys.argv[1], open(sys.argv[2]).read()
 # the server never saw a submitted form, a navigation away, a popup, a focus-handler request or a WebSocket
-for bad in ("/search", "/away.html", "/focus-nav.html", "/popup.html", "/focus-ping", "/ws"):
+for bad in ("/search", "/away.html", "/focus-nav.html", "/popup.html", "/focus-ping", "/consent-ping", "/ws"):
     assert bad not in srv, f"server got {bad}:\n{srv}"
 req = json.load(open(os.path.join(d, "requests.json")))
 kinds = {r["method"] for r in req}
@@ -154,6 +172,14 @@ for x in idx:
     assert all(os.path.exists(p) for p in x["files"])
 PYEOF
   pgrep -f "$T/walk" >/dev/null && no "browser left running" || ok "no browser left running"
+  $PY - "$T/oldpw" <<'PYEOF' && ok "walk.py exits 2 on a Playwright without route_web_socket" || no "walk.py old Playwright"
+import sys
+sys.path.insert(0, "plugins/ux-review/skills/ux-review/scripts")
+from playwright.sync_api import BrowserContext
+import walk
+del BrowserContext.route_web_socket
+assert walk.main(["http://127.0.0.1:9/", "--out", sys.argv[1]]) == 2
+PYEOF
 else
   echo "  skip walk.py (no playwright)"
 fi

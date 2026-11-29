@@ -21,12 +21,14 @@ Never sends anything (defense in depth; the host blocklist is the last layer, no
   - an init script that runs before the page's own scripts cancels every `submit` event and
     replaces HTMLFormElement.prototype.submit / requestSubmit, so even a GET form never submits
     (attempts are logged);
-  - after the first load, every top-level navigation is aborted and logged (a script or a focus
-    handler that sends the browser elsewhere); popups are closed at once and logged;
+  - once the first page's DOM is loaded (before images and the load event finish), every
+    top-level navigation is aborted and logged (a script or a focus handler that sends the browser
+    elsewhere); popups are closed at once and logged;
   - routing is on the browser context, so popups and iframes are covered too; service workers are
-    blocked (they could bypass routing) and WebSockets are closed before they connect;
-  - the keyboard Tab pass runs with navigation blocked and the context offline, so focus/blur
-    handlers cannot navigate or fire requests;
+    blocked (they could bypass routing) and WebSockets are closed before they connect (Playwright
+    1.48+ is required for that; an older one makes walk.py exit 2);
+  - the cookie-reject click and the keyboard Tab pass run with navigation blocked and the context
+    offline, so click and focus/blur handlers cannot navigate or fire requests;
   - analytics, form backends (formspree, getform, basin, HubSpot forms…), schedulers (Calendly,
     Chili Piper…) and error reporters are blocked by host name (ports do not bypass it).
 Non-essential cookies are rejected by clicking --reject (repeatable), a known consent-platform
@@ -265,9 +267,7 @@ class Guard:
         ctx.add_init_script(NO_SUBMIT)
         ctx.expose_binding("__uxWalkLog", self.on_submit)
         ctx.route("**/*", self.on_route)
-        self.ws = hasattr(ctx, "route_web_socket")
-        if self.ws:
-            ctx.route_web_socket(re.compile(".*"), self.on_ws)
+        ctx.route_web_socket(re.compile(".*"), self.on_ws)  # main() refuses a Playwright without it
         ctx.on("page", self.on_page)
 
     def record(self, method, url, why):
@@ -343,20 +343,29 @@ def walk_one(guard, url, width, a):
     res = {"url": url, "width": width}
     try:
         resp = page.goto(url, wait_until="domcontentloaded", timeout=a.timeout * 1000)
+        guard.armed = True  # from here on the page may not leave this URL (also while it finishes loading)
         try:
             page.wait_for_load_state("load", timeout=a.timeout * 1000)
         except Exception:
             pass
-        guard.armed = True  # from here on the page may not leave this URL
         res["status"] = resp.status if resp else None
         res["final_url"] = page.url
-        res["cookie_reject"] = reject_cookies(page, a.reject)
+        # the reject click runs site handlers that may fetch or beacon: the context is offline meanwhile
+        guard.ctx.set_offline(True)
+        try:
+            res["cookie_reject"] = reject_cookies(page, a.reject)
+        finally:
+            guard.ctx.set_offline(False)
         page.evaluate("scrollTo(0,0)")
         page.wait_for_timeout(300)
         p = page.evaluate(PROBE)
         text = p.pop("text") or ""
         res.update(p)
-        ch = detect_challenge(res["status"] or 0, p.get("title"), text, len(text))
+        try:
+            raw = page.content()  # raw HTML: challenge markup sits in attributes and scripts, not in innerText
+        except Exception:
+            raw = text
+        ch = detect_challenge(res["status"] or 0, p.get("title"), raw, len(text))
         stop, note = ch if isinstance(ch, tuple) else (ch, None)  # core v2: (stop reason, warning)
         res["challenge"] = stop
         if note:
@@ -413,12 +422,17 @@ def main(argv=None):
         print("--widths must be numbers, e.g. 1280,390")
         return 2
     try:
-        from playwright.sync_api import sync_playwright
+        from playwright.sync_api import BrowserContext, sync_playwright
     except ImportError:
         print("playwright is not installed: pip install playwright && playwright install chromium")
         return 2
+    if not hasattr(BrowserContext, "route_web_socket"):
+        # without it a page's WebSocket could send data: refuse to walk rather than warn
+        print("this Playwright cannot block WebSockets (no route_web_socket): pip install -U 'playwright>=1.48' "
+              "&& playwright install chromium")
+        return 2
     os.makedirs(a.out, exist_ok=True)
-    log, index, failed, ws_note = [], [], 0, ""
+    log, index, failed = [], [], 0
     with sync_playwright() as pw:
         try:
             browser = pw.chromium.launch()  # bundled Chromium only
@@ -438,9 +452,6 @@ def main(argv=None):
                 ctx = browser.new_context(**ctx_args)
                 try:
                     guard = Guard(ctx, a, log)
-                    if not guard.ws and not ws_note:
-                        ws_note = "WebSockets were not blocked: this Playwright has no route_web_socket (needs 1.48+)"
-                        print(ws_note)
                     for i, url in enumerate(a.urls):
                         if i or w != widths[0]:
                             time.sleep(a.pause)
@@ -463,7 +474,7 @@ def main(argv=None):
         by[x["method"]] = by.get(x["method"], 0) + 1
     parts = ", ".join(f"{n} {m}" for m, n in sorted(by.items(), key=lambda kv: (-kv[1], kv[0])))
     print(f"{len(index)} page views → {a.out}/; blocked {len(log)}" + (f" ({parts})" if parts else "") +
-          "; nothing was sent" + (f"; {ws_note}" if ws_note else ""))
+          "; nothing was sent")
     return 1 if failed else 0
 
 
