@@ -23,6 +23,10 @@
    ],
    "description": "Interface language; another value falls back to English labels"
   },
+  "skill": {
+   "type": "string",
+   "description": "Optional: the plugin that wrote this file (\"ux-review\"). The validation hook uses it to stay silent when several audit skills are installed."
+  },
   "title": {
    "type": "string",
    "description": "Page <title>"
@@ -30,6 +34,115 @@
   "persona": {
    "type": "string",
    "description": "Whose tasks were walked: role, company size, device"
+  },
+  "arrival": {
+   "type": "object",
+   "description": "How the persona reaches the product. When source is a search, the walk starts on the page the query lands on.",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string",
+     "description": "e.g. Google organic, an ad, a referral"
+    },
+    "page": {
+     "type": "string"
+    }
+   }
+  },
+  "persona_src": {
+   "type": "array",
+   "description": "Where each persona attribute comes from.",
+   "items": {
+    "type": "object",
+    "required": [
+     "a",
+     "src"
+    ],
+    "properties": {
+     "a": {
+      "type": "string",
+      "description": "the attribute, e.g. 'ships 50-300 parcels a month'"
+     },
+     "src": {
+      "type": "string",
+      "description": "owner | assumption | a source id or name (analytics, search, support)"
+     }
+    }
+   }
+  },
+  "entry": {
+   "type": "array",
+   "description": "Five-second test of the first screen at 390px for the home page and every task's start page.",
+   "items": {
+    "type": "object",
+    "required": [
+     "page",
+     "what",
+     "forMe",
+     "next"
+    ],
+    "properties": {
+     "page": {
+      "type": "string"
+     },
+     "what": {
+      "enum": [
+       "y",
+       "p",
+       "n",
+       null
+      ]
+     },
+     "forMe": {
+      "enum": [
+       "y",
+       "p",
+       "n",
+       null
+      ]
+     },
+     "next": {
+      "enum": [
+       "y",
+       "p",
+       "n",
+       null
+      ]
+     },
+     "note": {
+      "type": "string"
+     },
+     "shot": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "launch": {
+   "type": "object",
+   "description": "Launch-readiness mode: the candidate host is the product, the current site the baseline.",
+   "required": [
+    "candidate"
+   ],
+   "properties": {
+    "candidate": {
+     "type": "string"
+    },
+    "baseline": {
+     "type": "string"
+    },
+    "ready": {
+     "type": "boolean"
+    },
+    "blockers": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
   },
   "text": {
    "type": "object",
@@ -401,6 +514,10 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 10
+     },
+     "key": {
+      "type": "string",
+      "description": "Stable slug carried between runs (diff_audit.py matches on it first)"
      }
     }
    }
@@ -626,13 +743,38 @@
       "type": "string"
      },
      "note": {
-      "type": "string"
+      "type": "string",
+      "description": "Short, about 3 words; longer notes wrap but read badly"
      },
      "status": {
       "enum": [
        "ok",
        "demo",
        "no"
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "period": {
+      "type": "string",
+      "description": "YYYY-MM-DD..YYYY-MM-DD"
+     },
+     "via": {
+      "enum": [
+       "opened",
+       "api",
+       "export",
+       "snippet",
+       "snapshot",
+       "lab"
       ]
      }
     }
@@ -659,9 +801,117 @@
      },
      "d": {
       "type": "string"
+     },
+     "aliases": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Other forms of the term (plurals, inflections) that also get the tooltip"
      }
     }
    }
+  },
+  "prev": {
+   "type": "array",
+   "description": "Findings of earlier audits (any skill of this family) and their state now.",
+   "items": {
+    "type": "object",
+    "required": [
+     "t",
+     "st"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "t": {
+      "type": "string"
+     },
+     "st": {
+      "enum": [
+       "fixed",
+       "partial",
+       "open",
+       "new",
+       "na",
+       "decided"
+      ]
+     },
+     "note": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "decisions": {
+   "type": "array",
+   "description": "Owner decisions: not re-proposed as issues.",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "what"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "what": {
+      "type": "string"
+     },
+     "cost": {
+      "type": "string"
+     },
+     "src": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "attachments": {
+   "type": "array",
+   "description": "Raw files next to audit.json (walk/, crawl.jsonl, claims.md).",
+   "items": {
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "rows": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "next_audit": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+   "description": "Suggested re-run date."
+  },
+  "audited": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+   "description": "Audit date; source dates older than 14 days are flagged."
+  },
+  "site": {
+   "type": "string",
+   "description": "The host that was reviewed."
   }
  }
 }

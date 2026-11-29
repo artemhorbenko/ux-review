@@ -8,7 +8,9 @@ Plain Markdown, no design: context, persona, sources, rules, then one task per
 issue in priority order with the user task and step, the heuristics broken,
 evidence, the proposed change, steps, acceptance criteria, a usability-test
 script to verify it, and dependencies. Optional tasks.json carries the same
-tasks for a tracker. Standard library only.
+tasks for a tracker, in the shape shared by the audit-skills family
+({skill, version, site, audited, launch?, tasks: [...], previous?, decisions?}).
+Standard library only.
 """
 import argparse
 import json
@@ -20,7 +22,44 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from validate_audit import validate  # noqa: E402
 
+SKILL = "ux-review"
+VERSION = "1.3.0"
+
 TOKENS = re.compile(r"\{(health|qw|n|conf|done|tasks|blockers)\}")
+
+
+def plural_uk(n, one, few, many):
+    """Ukrainian plural: 1 крок, 2 кроки, 5 кроків, 21 крок, 11 кроків."""
+    n = abs(int(n))
+    if n % 10 == 1 and n % 100 != 11:
+        return one
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return few
+    return many
+
+
+def pct(v):
+    """Percent with 2 decimals below 1 %, 1 decimal below 10 %, else whole."""
+    v = float(v)
+    if v != 0 and abs(v) < 1:
+        s = f"{v:.2f}"
+    elif abs(v) < 10:
+        s = f"{v:.1f}"
+    else:
+        s = f"{v:.0f}"
+    return (s.rstrip("0").rstrip(".") if "." in s else s) + "%"
+
+
+def count(lang, n, forms):
+    """'4 steps' / '4 кроки': forms = (one, few, many) for uk, (one, many) for en."""
+    if lang == "uk":
+        return f"{n} {plural_uk(n, *forms['uk'])}"
+    return f"{n} {forms['en'][0] if n == 1 else forms['en'][1]}"
+
+
+ROWS = {"uk": ("рядок", "рядки", "рядків"), "en": ("row", "rows")}
+STEPS = {"uk": ("крок", "кроки", "кроків"), "en": ("step", "steps")}
+STOPPED = {"uk": ("зупинена", "зупинені", "зупинених"), "en": ("stopped", "stopped")}
 HEUR = {
     "en": ["Visibility of system status", "Match with the real world", "User control and freedom", "Consistency and standards", "Error prevention",
            "Recognition rather than recall", "Flexibility and efficiency", "Minimalist design", "Recognize and recover from errors", "Help and documentation"],
@@ -37,7 +76,13 @@ L = {
                cheap="Cheapest check", metric="Metric", effort="Effort", risk="Risk / guardrail", alt="Alternatives rejected", pm="Pre-mortem", hypo="Hypothesis",
                copy="Copy variants", top="top 3", dep="Depends on", glossary="Glossary", testplan="Usability-test plan (5 tasks)", who="Participants", n="How many", method="Format", before="Before the session",
                start="Start", ok="Success", watch="Watch for", ask="Ask afterwards", measure="Measure", after="After the sessions",
-               sevn=["", "cosmetic", "minor", "major", "blocker"], nsteps="steps", worstf="worst friction",
+               sevn=["", "cosmetic", "minor", "major", "blocker"], worstf="worst friction",
+               launch="Launch readiness", cand="Candidate", base="Baseline", ready="Verdict", rdy="ready", nrdy="not ready", lblock="Blockers before launch",
+               blockers="Blockers (severity 4) — fix whatever their ICE rank", prev="Since the last audit", pst="State", psrc="Source",
+               pstn={"fixed": "fixed", "partial": "partly fixed", "open": "still open", "new": "new", "na": "no longer applies", "decided": "decided"},
+               decided="Decided — do not re-propose", cost="Cost", attach="Attachments", rerun="Re-run on", donek="Tasks done without trouble",
+               of="of", arrival="Arrives", origin="Where the persona comes from", entry="Five-second test (first screen at 390px)",
+               ewhat="What is this", eme="Is it for me", enext="What next", page="Page", note="Note", site="Site", yn={"y": "yes", "p": "partly", "n": "no", None: "—"},
                default_rules=["Do not submit real forms, payments or messages while testing; use staging or a test mode.",
                               "Keep URLs; if a page moves, add a 301 redirect from the old address.",
                               "For every change record before/after screenshots at 1280px and 390px and a keyboard pass (Tab, Enter, Escape).",
@@ -53,7 +98,13 @@ L = {
                cheap="Найдешевша перевірка", metric="Метрика", effort="Зусилля", risk="Ризик / запобіжник", alt="Відкинуті альтернативи", pm="Pre-mortem", hypo="Гіпотеза",
                copy="Варіанти тексту", top="топ-3", dep="Залежить від", glossary="Глосарій", testplan="План юзабіліті-тесту (5 завдань)", who="Учасники", n="Скільки", method="Формат", before="Перед сесією",
                start="Старт", ok="Успіх", watch="Що спостерігати", ask="Спитати після", measure="Що вимірювати", after="Після сесій",
-               sevn=["", "косметична", "дрібна", "серйозна", "блокер"], nsteps="кроків", worstf="найбільше тертя",
+               sevn=["", "косметична", "дрібна", "серйозна", "блокер"], worstf="найбільше тертя",
+               launch="Готовність до запуску", cand="Кандидат", base="Поточний сайт", ready="Вердикт", rdy="готовий", nrdy="не готовий", lblock="Блокери перед запуском",
+               blockers="Блокери (серйозність 4) — виправити незалежно від місця в ICE", prev="Що змінилося з минулого аудиту", pst="Стан", psrc="Джерело",
+               pstn={"fixed": "виправлено", "partial": "частково", "open": "досі відкрито", "new": "нове", "na": "більше не стосується", "decided": "вирішено"},
+               decided="Вирішено — не пропонувати знову", cost="Ціна рішення", attach="Додатки", rerun="Повторити аудит", donek="Задачі без труднощів",
+               of="/", arrival="Приходить", origin="Звідки взято персону", entry="П'ятисекундний тест (перший екран на 390px)",
+               ewhat="Що це", eme="Чи це для мене", enext="Що далі", page="Сторінка", note="Примітка", site="Сайт", yn={"y": "так", "p": "частково", "n": "ні", None: "—"},
                default_rules=["Не відправляти справжні форми, платежі чи повідомлення під час тестів; використовувати staging або тестовий режим.",
                               "Зберігати URL; якщо сторінка переїжджає — 301-редирект зі старої адреси.",
                               "Для кожної зміни — скріншоти до й після на 1280px і 390px та прохід клавіатурою (Tab, Enter, Escape).",
@@ -82,8 +133,10 @@ def build(a):
     conf = round(sum({"ok": 1, "demo": .6}.get(s.get("status"), 0) for s in sources) / len(sources) * 100) if sources else 0
     qw = sum(1 for o in ops if o.get("I", 0) >= 6 and 11 - o.get("E", 0) <= 5)
     done = sum(1 for u in utasks if u.get("out") == "ok")
+    stopped = sum(1 for u in utasks if u.get("out") == "stop")
     blockers = sum(1 for u in utasks for s in (u.get("steps") or []) if s.get("f") == 3)
-    ctx = dict(health=health, qw=qw, n=len(ops), conf=conf, done=done, tasks=len(utasks), blockers=blockers)
+    # A task stopped on purpose (a submit we must not press) is not "not done": leave it out of the denominator.
+    ctx = dict(health=health, qw=qw, n=len(ops), conf=conf, done=done, tasks=len(utasks) - stopped, blockers=blockers)
     text = a.get("text") or {}
 
     def where(o):
@@ -108,6 +161,13 @@ def build(a):
             if d.get("metric"):
                 accept.append(f"{t['metric']}: {d['metric']}")
         v = d.get("test") or {}
+        deps = []
+        for dep in d.get("depends") or []:
+            if isinstance(dep, int) and not isinstance(dep, bool):
+                print(f"[WARN]  detail[\"{i}\"].depends {dep} is a number; read as UX{dep:02d}", file=sys.stderr)
+                dep = f"UX{dep:02d}"
+            if isinstance(dep, str):
+                deps.append(dep)
         tasks.append(dict(
             id=f"UX{i:02d}", n=i, title=o.get("t"), lens=o.get("ln"), lens_id=o.get("l"),
             type="rethink" if o.get("x") == "ex" else "fix",
@@ -121,7 +181,7 @@ def build(a):
             cheapest_check=p.get("t") or d.get("verify") or "", hypothesis=p.get("h", ""),
             metric=d.get("metric", ""), effort=d.get("effort", ""), risk=d.get("risk", ""),
             alternatives=d.get("alt") or [], risk_type=d.get("rtype", ""), pre_mortem=d.get("pm", ""),
-            copy=d.get("copy") or [], depends_on=d.get("depends") or [],
+            copy=d.get("copy") or [], depends_on=deps, key=o.get("key", ""), owner=d.get("owner", ""),
         ))
     tasks.sort(key=lambda x: (-x["ice"], -(x["severity"] or 0), x["n"]))
     by_id, done_ids, ordered = {tk["id"]: tk for tk in tasks}, set(), []
@@ -139,6 +199,10 @@ def build(a):
     tasks = ordered
     for rank, tk in enumerate(tasks, 1):
         tk["rank"] = rank
+        # shared tasks.json fields (audit-skills family)
+        tk["priority"] = rank
+        tk["accept"] = tk["acceptance"]
+        tk["verify"] = tk["usability_test"]["task"] and f"{tk['usability_test']['task']} — {tk['usability_test']['success']}" or tk["cheapest_check"]
 
     out = []
     w = out.append
@@ -146,6 +210,20 @@ def build(a):
     w("")
     w(t["intro"])
     w("")
+    la = a.get("launch")
+    if la and la.get("candidate"):
+        w(f"## {t['launch']}")
+        w("")
+        w(f"- **{t['cand']}:** {la['candidate']}")
+        if la.get("baseline"):
+            w(f"- **{t['base']}:** {la['baseline']}")
+        if la.get("ready") is not None:
+            w(f"- **{t['ready']}:** {t['rdy'] if la['ready'] else t['nrdy']}")
+        if la.get("blockers"):
+            w(f"- **{t['lblock']}:**")
+            for b in la["blockers"]:
+                w(f"  - {b}")
+        w("")
     w(f"## {t['context']}")
     w("")
     if text.get("headline"):
@@ -154,14 +232,38 @@ def build(a):
         w(f"- {clean(text['lead'], ctx)}")
     if a.get("persona"):
         w(f"- **{t['persona']}:** {a['persona']}")
-    w(f"- **{t['conf']}:** {conf}%")
+    arr = a.get("arrival") or {}
+    if arr.get("query") or arr.get("source"):
+        w(f"- **{t['arrival']}:** " + " · ".join(x for x in (f"“{arr['query']}”" if arr.get("query") else "", arr.get("source", ""), arr.get("page", "")) if x))
+    if utasks:
+        tail = f" (+{count(lang, stopped, STOPPED)})" if stopped else ""
+        w(f"- **{t['donek']}:** {done} {t['of']} {ctx['tasks']}{tail}")
+    w(f"- **{t['conf']}:** {pct(conf)}")
+    if a.get("site"):
+        w(f"- **{t['site']}:** {a['site']}" + (f" · {a['audited']}" if a.get("audited") else ""))
+    if a.get("next_audit"):
+        w(f"- **{t['rerun']}:** {a['next_audit']}")
     w("")
+    if a.get("persona_src"):
+        w(f"### {t['origin']}")
+        w("")
+        for x in a["persona_src"]:
+            w(f"- {x.get('a')} — {x.get('src')}")
+        w("")
+    if a.get("entry"):
+        w(f"### {t['entry']}")
+        w("")
+        w(f"| {t['page']} | {t['ewhat']} | {t['eme']} | {t['enext']} | {t['note']} |")
+        w("|---|---|---|---|---|")
+        for en in a["entry"]:
+            w(f"| {en.get('page')} | {t['yn'].get(en.get('what'), '—')} | {t['yn'].get(en.get('forMe'), '—')} | {t['yn'].get(en.get('next'), '—')} | {en.get('note', '')} |")
+        w("")
     if utasks:
         w(f"### {t['walked']}")
         w("")
         for u in utasks:
             worst = max((s.get("f") or 0 for s in u.get("steps") or []), default=0)
-            w(f"- {u['id']} {u.get('t')} — {t['out'].get(u.get('out'), u.get('out'))}; {len(u.get('steps') or [])} {t['nsteps']}, {t['worstf']} {worst}/3")
+            w(f"- {u['id']} {u.get('t')} — {t['out'].get(u.get('out'), u.get('out'))}; {count(lang, len(u.get('steps') or []), STEPS)}, {t['worstf']} {worst}/3")
         w("")
     if a.get("answers"):
         w(f"### {t['answers']}")
@@ -174,17 +276,47 @@ def build(a):
         w(f"### {t['sources']}")
         w("")
         for s in sources:
-            w(f"- [{s.get('status')}] {s.get('name')}" + (f" — {s['note']}" if s.get("note") else ""))
+            extra = " · ".join(x for x in (s.get("period", ""), s.get("via", ""), s.get("date", "")) if x)
+            w(f"- [{s.get('status')}] {s.get('name')}" + (f" — {s['note']}" if s.get("note") else "") + (f" ({extra})" if extra else ""))
         miss = [s.get("name") for s in sources if s.get("status") == "no"]
         if miss:
             w("")
             w(f"{t['missing']}: {', '.join(miss)}.")
+        w("")
+    if a.get("attachments"):
+        w(f"### {t['attach']}")
+        w("")
+        for at in a["attachments"]:
+            rows = f", {count(lang, at['rows'], ROWS)}" if isinstance(at.get("rows"), int) else ""
+            w(f"- `{at.get('path') or at.get('name')}` — {at.get('name')}{rows}" + (f": {at['note']}" if at.get("note") else ""))
+        w("")
+    if a.get("decisions"):
+        w(f"## {t['decided']}")
+        w("")
+        for dd in a["decisions"]:
+            w(f"- **{dd.get('id')}** {dd.get('what')}" + (f" ({t['cost']}: {dd['cost']})" if dd.get("cost") else "") + (f" — {dd['src']}" if dd.get("src") else ""))
+        w("")
+    if a.get("prev"):
+        w(f"## {t['prev']}")
+        w("")
+        w(f"| ID | {t['finding']} | {t['pst']} | {t['psrc']} |")
+        w("|---|---|---|---|")
+        for pr in a["prev"]:
+            note = f" — {pr['note']}" if pr.get("note") else ""
+            w(f"| {pr.get('id', '')} | {pr.get('t')}{note} | {t['pstn'].get(pr.get('st'), pr.get('st'))} | {pr.get('src', '')} |")
         w("")
     w(f"## {t['rules']}")
     w("")
     for r in (a.get("rules") or t["default_rules"]):
         w(f"- {r}")
     w("")
+    sev4 = [tk for tk in tasks if tk["severity"] == 4]
+    if sev4:
+        w(f"## {t['blockers']}")
+        w("")
+        for tk in sev4:
+            w(f"- {tk['id']} — {tk['title']} (#{tk['rank']}, ICE {tk['ice']})")
+        w("")
     w(f"## {t['order']}")
     w("")
     w(f"| # | ID | {t['task']} | {t['where']} | {t['sev']} | {t['ice']} | {t['type']} | {t['evidence']} |")
@@ -319,8 +451,17 @@ def main():
         f.write(md)
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
-            json.dump({"title": audit.get("title"), "lang": audit.get("lang"), "persona": audit.get("persona"),
-                       "tasks": tasks, "usability_test_plan": audit.get("testplan")}, f, ensure_ascii=False, indent=1)
+            doc = {"skill": SKILL, "version": VERSION, "site": audit.get("site", ""), "audited": audit.get("audited", ""),
+                   "title": audit.get("title"), "lang": audit.get("lang"), "persona": audit.get("persona")}
+            if audit.get("launch"):
+                doc["launch"] = audit["launch"]
+            doc["tasks"] = tasks
+            if audit.get("prev"):
+                doc["previous"] = audit["prev"]
+            if audit.get("decisions"):
+                doc["decisions"] = audit["decisions"]
+            doc["usability_test_plan"] = audit.get("testplan")
+            json.dump(doc, f, ensure_ascii=False, indent=1)
     print(f"Written {a.out} ({len(tasks)} tasks)" + (f" and {a.json}" if a.json else ""))
     return 0
 

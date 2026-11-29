@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Check a ux-review audit.json before it becomes a report.
 
-Usage: python validate_audit.py audit.json
+Usage: python validate_audit.py audit.json [--top3]
 
 Errors (exit 1) break the report or the skill's rules; warnings (exit 0)
-are worth a look. Standard library only.
+are worth a look. --top3 also prints the three issues that need full plans
+(plans, alt, rtype, thr, pm), computed the same way as the report.
+Standard library only.
 """
+import datetime
 import json
 import re
 import sys
@@ -19,7 +22,37 @@ CW = {"y", "p", "n", None}
 HEUR = {f"H{i}" for i in range(1, 11)}
 TOKENS = re.compile(r"\{(health|qw|n|conf|done|tasks|blockers)\}")
 TEXT_KEYS = ["headline", "lead", "lensesH", "walkH", "heurH", "matrixH", "opsH", "nextH", "planH", "testH", "dataH"]
+PREV_ST = {"fixed", "partial", "open", "new", "na", "decided"}
+VIA = {"opened", "api", "export", "snippet", "snapshot", "lab"}
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+PERIOD = re.compile(r"^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$")
+SECRET = re.compile(r"[?&](key|api_key|apikey|token|access_token)=", re.I)
+DEP = re.compile(r"^UX\d{2,}$")
 SUBMIT = re.compile(r"\b(submit|send|book|sign ?up|register|pay|checkout|відправ|надісл|оплат|зареєстр)", re.I)
+
+
+def ice(o):
+    try:
+        return int(o.get("I", 0)) * int(o.get("C", 0)) * int(o.get("E", 0))
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
+def ranked(ops):
+    """Issue ids (1-based) by ICE, then severity, then position: the report's order."""
+    return sorted(range(1, len(ops) + 1), key=lambda j: (-ice(ops[j - 1]), -(ops[j - 1].get("sev") or 0), j))
+
+
+def top3(a):
+    ops = a.get("ops") or []
+    return [(j, ice(ops[j - 1]), ops[j - 1].get("t", "")) for j in ranked(ops)[:3]]
+
+
+def as_date(v):
+    try:
+        return datetime.date.fromisoformat(v)
+    except (TypeError, ValueError):
+        return None
 
 
 def validate(a):
@@ -149,19 +182,31 @@ def validate(a):
         v = d.get("test") or {}
         if not v.get("task") or not v.get("success"):
             E(f"detail[\"{oid}\"].test needs task and success: how a real user will confirm the fix")
+        for dep in d.get("depends") or []:
+            if isinstance(dep, int) and not isinstance(dep, bool) and 1 <= dep <= len(ops):
+                W(f"detail[\"{oid}\"].depends {dep} is a number: write \"UX{dep:02d}\" (build_handoff reads it that way)")
+            elif not isinstance(dep, str):
+                E(f"detail[\"{oid}\"].depends item {dep!r} must be a string like \"UX01\"")
+            elif not DEP.match(dep) or not 1 <= int(dep[2:]) <= len(ops):
+                E(f"detail[\"{oid}\"].depends '{dep}' is not an issue id (UX01-UX{len(ops):02d})")
+            elif int(dep[2:]) == oid:
+                E(f"detail[\"{oid}\"].depends names the issue itself")
         if o.get("ev") == "hyp" and isinstance(o.get("C"), int) and o["C"] > 7:
             W(f"{p} is a hypothesis with confidence {o['C']}: confidence above 7 needs evidence")
     for pt, ids in seen_pts.items():
-        if len(ids) > 2:
+        if len(ids) >= 4:
             W(f"issues {ids} share one matrix point (effort {11 - pt[0]}, impact {pt[1]}); the dots are spread, but check the scores")
     for k in detail:
         if not k.isdigit() or not 1 <= int(k) <= len(ops):
             E(f"detail[\"{k}\"] does not match any issue")
 
-    def ice(o):
-        return o.get("I", 0) * o.get("C", 0) * o.get("E", 0)
-    ranked = sorted(range(1, len(ops) + 1), key=lambda j: (-ice(ops[j - 1]), -(ops[j - 1].get("sev") or 0), j))
-    for oid in ranked[:3]:
+    order = ranked(ops)
+    if len(order) > 3:
+        third, fourth = ops[order[2] - 1], ops[order[3] - 1]
+        if ice(third) == ice(fourth) and (third.get("sev") or 0) == (fourth.get("sev") or 0):
+            W(f"ICE tie across rank 3: #{order[2]} and #{order[3]} both have ICE {ice(third)} and severity {third.get('sev')}; "
+              "list order decides which one gets a full plan, so check the scores")
+    for oid in order[:3]:
         pl = (a.get("plans") or {}).get(str(oid))
         if not pl or not all(str(pl.get(k, "")).strip() for k in ("h", "m", "t")):
             E(f"top-3 issue #{oid} needs plans[\"{oid}\"] with h (hypothesis), m (metric), t (cheapest check)")
@@ -189,12 +234,32 @@ def validate(a):
 
     # sources and numbers
     sources = a.get("sources") or []
-    names = {s.get("name") for s in sources}
+    names = {s.get("name") for s in sources} | {s.get("id") for s in sources if s.get("id")}
     if not sources:
         E("sources is empty: list what was used and what was missing")
+    audited = as_date(a.get("audited"))
+    if a.get("audited") and not audited:
+        E(f"audited '{a.get('audited')}' must be a date YYYY-MM-DD")
     for i, s in enumerate(sources):
         if s.get("status") not in STATUSES:
             E(f"sources[{i}].status must be ok, demo or no")
+        if s.get("via") is not None and s.get("via") not in VIA:
+            E(f"sources[{i}].via '{s.get('via')}' must be one of {', '.join(sorted(VIA))}")
+        if s.get("date") is not None:
+            d = as_date(s["date"]) if DATE.match(str(s["date"])) else None
+            if not d:
+                E(f"sources[{i}].date '{s['date']}' must be YYYY-MM-DD")
+            elif audited and (audited - d).days > 14:
+                W(f"sources[{i}] '{s.get('name')}' was read on {s['date']}, more than 14 days before the audit date: re-check it or say why")
+        if s.get("period") is not None and not PERIOD.match(str(s["period"])):
+            E(f"sources[{i}].period '{s['period']}' must be YYYY-MM-DD..YYYY-MM-DD")
+        if s.get("url") and SECRET.search(str(s["url"])):
+            E(f"sources[{i}].url carries a credential-like parameter (key=, token=…): remove it, keys never go into the report")
+        if len(str(s.get("note", ""))) > 80:
+            W(f"sources[{i}].note is {len(s['note'])} characters: keep it short (about 3 words) and put the period in `period`")
+    ids = [s.get("id") for s in sources if s.get("id")]
+    if len(ids) != len(set(ids)):
+        E("sources have duplicate ids")
     for i, k in enumerate(a.get("kpis") or []):
         if k.get("v") is None:
             continue
@@ -204,7 +269,7 @@ def validate(a):
                 E(f"kpis[{i}] '{k.get('v')}' has a number but no src: name the source it came from")
             elif k["src"] not in names:
                 E(f"kpis[{i}].src '{k['src']}' is not in sources")
-            elif next((s for s in sources if s.get("name") == k["src"]), {}).get("status") == "no":
+            elif next((s for s in sources if k["src"] in (s.get("name"), s.get("id"))), {}).get("status") == "no":
                 E(f"kpis[{i}] cites '{k['src']}', which is marked as not available")
 
     for i, q in enumerate(a.get("answers") or []):
@@ -215,16 +280,94 @@ def validate(a):
     for k, v in gl.items():
         if not v.get("g") or not v.get("d"):
             E(f"glossary['{k}'] needs g (short gloss) and d (definition)")
+        al = v.get("aliases")
+        if al is not None and (not isinstance(al, list) or not all(isinstance(x, str) and x for x in al)):
+            E(f"glossary['{k}'].aliases must be a list of words")
     if not gl:
         W("glossary is empty: terms will have no tooltips")
+
+    # core v2: optional blocks
+    if a.get("skill") is not None and not isinstance(a.get("skill"), str):
+        E("skill must be a string (the plugin name, e.g. \"ux-review\")")
+    for k in ("next_audit",):
+        if a.get(k) is not None and not (DATE.match(str(a[k])) and as_date(a[k])):
+            E(f"{k} '{a[k]}' must be a date YYYY-MM-DD")
+    la = a.get("launch")
+    if la is not None:
+        if not isinstance(la, dict) or not la.get("candidate"):
+            E("launch needs candidate (the host being launched); baseline, ready and blockers are optional")
+        else:
+            if la.get("ready") is not None and not isinstance(la.get("ready"), bool):
+                E("launch.ready must be true or false")
+            bl = la.get("blockers") or []
+            if not isinstance(bl, list) or not all(isinstance(x, str) for x in bl):
+                E("launch.blockers must be a list of strings")
+            sev4 = [i + 1 for i, o in enumerate(ops) if o.get("sev") == 4]
+            fails = [t.get("id") for t in tasks if t.get("out") == "fail"]
+            if la.get("ready") is True and (sev4 or fails or bl):
+                E(f"launch.ready is true, but blockers remain (severity-4 issues {sev4}, failed tasks {fails}, launch.blockers): set ready to false or fix the data")
+            if la.get("ready") is False and not (sev4 or fails or bl):
+                W("launch.ready is false but no blockers are listed: name them in launch.blockers")
+    for i, pr in enumerate(a.get("prev") or []):
+        if not pr.get("t"):
+            E(f"prev[{i}].t (the earlier finding) is missing")
+        if pr.get("st") not in PREV_ST:
+            E(f"prev[{i}].st must be one of {', '.join(sorted(PREV_ST))}")
+    dec = a.get("decisions") or []
+    dids = []
+    for i, dd in enumerate(dec):
+        if not dd.get("id") or not dd.get("what"):
+            E(f"decisions[{i}] needs id and what")
+        else:
+            dids.append(dd["id"])
+    if dids:
+        if len(dids) != len(set(dids)):
+            E("decisions have duplicate ids")
+        rx = re.compile(r"(?<![\w-])(" + "|".join(re.escape(x) for x in dids) + r")(?![\w-])")
+        for i, o in enumerate(ops):
+            blob = json.dumps([o, detail.get(str(i + 1), {})], ensure_ascii=False)
+            m = rx.search(blob)
+            if m:
+                W(f"issue #{i + 1} mentions decision {m.group(1)}: the owner already decided it; do not re-propose it")
+    for i, at in enumerate(a.get("attachments") or []):
+        if not at.get("name"):
+            E(f"attachments[{i}].name is missing")
+    keys = [o.get("key") for o in ops if o.get("key")]
+    if len(keys) != len(set(keys)):
+        E("ops[].key must be unique: it identifies an issue between runs")
+
+    # five-second test and persona origin
+    for i, en in enumerate(a.get("entry") or []):
+        if not en.get("page"):
+            E(f"entry[{i}].page is missing")
+        for k in ("what", "forMe", "next"):
+            if en.get(k) not in CW:
+                E(f"entry[{i}].{k} must be y, p, n or null")
+    ent = a.get("entry") or []
+    if ent and "n" in (ent[0].get("what"), ent[0].get("forMe"), ent[0].get("next")):
+        if not any((o.get("sev") or 0) >= 3 for o in ops):
+            E(f"entry[0] ({ent[0].get('page')}) fails the five-second test, but no issue has severity 3 or more: add one")
+    ps = a.get("persona_src") or []
+    for i, x in enumerate(ps):
+        if not x.get("a") or not x.get("src"):
+            E(f"persona_src[{i}] needs a (attribute) and src (owner, assumption or a source)")
+        elif x["src"] not in ("owner", "assumption") and x["src"] not in names:
+            W(f"persona_src[{i}].src '{x['src']}' is not owner, assumption or a source name/id")
+    if ps and all(x.get("src") == "assumption" for x in ps):
+        W("every persona attribute is an assumption: say so in the data section; confidence is lower")
+    if a.get("persona") and not ps:
+        W("persona_src is missing: say where each persona attribute comes from (owner, a source, or assumption)")
+    if a.get("persona") and not (a.get("arrival") or {}).get("query") and not (a.get("arrival") or {}).get("source"):
+        W("arrival is missing: how does the persona reach the product (search query, ad, referral)?")
     return err, warn
 
 
 def main():
-    if len(sys.argv) != 2:
+    args = [x for x in sys.argv[1:] if x != "--top3"]
+    if len(args) != 1 or args[0] in ("-h", "--help"):
         print(__doc__)
-        return 2
-    with open(sys.argv[1], encoding="utf-8") as f:
+        return 0 if args[:1] in (["-h"], ["--help"]) else 2
+    with open(args[0], encoding="utf-8") as f:
         try:
             a = json.load(f)
         except json.JSONDecodeError as e:
@@ -235,6 +378,8 @@ def main():
         print("[ERROR]", e)
     for w in warn:
         print("[WARN] ", w)
+    if "--top3" in sys.argv and isinstance(a, dict):
+        print("Top 3 (need plans, alt, rtype, thr, pm): " + "; ".join(f"#{j} ICE {v} {t}" for j, v, t in top3(a)))
     print("OK" if not err else f"{len(err)} error(s)")
     return 1 if err else 0
 
