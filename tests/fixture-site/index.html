@@ -8,11 +8,21 @@
   fetch('/api/track', {method: 'POST', body: 'x=1'}).catch(() => {});
   fetch('https://formspree.io/f/test', {method: 'POST', body: 'email=a@b.c'}).catch(() => {});
   fetch('https://assets.calendly.com/assets/external/widget.js').catch(() => {});
+  // a tracker on a non-default port: host matching must ignore the port
+  fetch('http://www.google-analytics.com:8080/collect?v=1').catch(() => {});
+  try { new WebSocket('ws://' + location.host + '/ws'); } catch (e) {}
+  addEventListener('load', () => {
+    window.open('/popup.html', '_blank');
+    const f = document.getElementById('search');
+    f.submit();                                  // must be cancelled (GET forms too)
+    f.requestSubmit();
+    document.getElementById('sbtn').click();     // submit event must be cancelled
+  });
 </script>
 <style>body{font:16px sans-serif;margin:0}#cookie{position:fixed;bottom:0;left:0;right:0;background:#eee;padding:12px}
 .btn{display:inline-block;padding:10px 16px;background:#111;color:#fff}</style></head>
 <body>
-<header><a href="/">Parcelly</a> <nav><a href="/pricing">Pricing</a> <a href="/uk.html">Українська</a></nav></header>
+<header><a href="/" onfocus="fetch('/focus-ping').catch(()=>{})">Parcelly</a> <nav><a href="/pricing" onfocus="location.href='/focus-nav.html'">Pricing</a> <a href="/uk.html">Українська</a></nav></header>
 <main>
 <h1>Shipping labels for small shops</h1>
 <p>Print labels for every carrier in one place.</p>
@@ -27,7 +37,8 @@
   <label><input type="radio" name="mode" value="air"> Air</label>
   <button type="submit">Send request</button>
 </form>
+<form id="search" action="/search" method="get"><input name="q" value="labels"><button id="sbtn">Reject</button></form>
 </main>
 <div id="cookie">We use cookies. <button onclick="document.cookie='consent=all';this.parentNode.remove()">Accept all</button>
-<button id="rej" onclick="document.cookie='consent=none';this.parentNode.remove()">Reject all</button></div>
+<button id="rej" onclick="document.cookie='consent=none';this.parentNode.remove();setTimeout(()=>location.assign('/away.html'),50)">Decline</button></div>
 </body></html>

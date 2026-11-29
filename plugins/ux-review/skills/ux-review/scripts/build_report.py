@@ -16,7 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from validate_audit import validate  # noqa: E402
+from validate_audit import LANGS, validate  # noqa: E402
 
 BLOCK = re.compile(r'(<script type="application/json" id="audit">\n?)(.*?)(\n?</script>)', re.S)
 
@@ -27,7 +27,8 @@ def build(audit, template):
     if not BLOCK.search(template):
         raise ValueError("the template has no <script type=\"application/json\" id=\"audit\"> block")
     page = BLOCK.sub(lambda m: m.group(1) + blob + m.group(3), template, count=1)
-    lang = audit.get("lang", "en")
+    lang = audit.get("lang")
+    lang = lang if lang in LANGS else "en"  # allowlist: the value goes into markup (validate() rejects others)
     page = re.sub(r'<html lang="[^"]*"', f'<html lang="{lang}"', page, count=1)
     title = audit.get("title")
     if title:

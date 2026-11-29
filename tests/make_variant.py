@@ -45,3 +45,37 @@ dump("broken-testplan.json", b)
 b = copy.deepcopy(a)
 b["prev"] = [{"t": "x", "st": "maybe"}]
 dump("broken-prev.json", b)
+
+# malformed shapes: the validator must report errors, never a traceback
+bad = {
+    "lang-xss": {"lang": '"><script>alert(1)</script>'},
+    "entry-item": {"entry": ["home"]},
+    "persona-src-item": {"persona_src": [["role", "owner"]]},
+    "prev-shape": {"prev": "UX01 fixed"},
+    "attachments-item": {"attachments": [42]},
+    "sources-item": {"sources": ["GA4"]},
+    "kpis-item": {"kpis": [["{done}", "of", "{tasks}"]]},
+    "kpi-src-list": {"kpis": [{"v": "42%", "l": "x", "src": ["GA4"]}]},
+    "source-date": {"audited": "2026-13-45"},
+    "step-type": {"ops": None},
+    "depends-range": {"detail": None},
+    "glossary-empty-key": {"glossary": None},
+    "steps-shape": {"tasks": None},
+}
+for name, patch in bad.items():
+    b = copy.deepcopy(a)
+    b.update({k: v for k, v in patch.items() if v is not None})
+    if name == "step-type":
+        b["ops"][0]["step"] = "2"
+    if name == "depends-range":
+        b["detail"]["2"]["depends"] = [99]
+    if name == "glossary-empty-key":
+        b["glossary"][""] = {"g": "x", "d": "y"}
+    if name == "steps-shape":
+        b["tasks"][0]["steps"] = "open, click, done"
+    dump(f"broken-{name}.json", b)
+
+# a KPI that mentions {tasks} but is not the completion KPI must not get "(+N stopped)"
+k = copy.deepcopy(v)
+k["kpis"][1] = {"v": "{tasks}", "l": "tasks walked"}
+dump("variant-kpi-tasks.json", k)

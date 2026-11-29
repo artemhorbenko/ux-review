@@ -13,17 +13,18 @@ import json
 import re
 import sys
 
-ICONS = {"heur", "walk", "ia", "copy", "form", "state", "trust", "dec", "a11y", "mob"}
-GROUPS = {"base", "find", "act", "decide", "reach"}
-LANGS = {"uk", "en"}
-STATUSES = {"ok", "demo", "no"}
-OUTCOMES = {"ok", "hard", "fail", "stop"}
-CW = {"y", "p", "n", None}
-HEUR = {f"H{i}" for i in range(1, 11)}
+# Tuples, not sets: `x in tuple` never raises on an unhashable value (a list where a string belongs).
+ICONS = ("heur", "walk", "ia", "copy", "form", "state", "trust", "dec", "a11y", "mob")
+GROUPS = ("base", "find", "act", "decide", "reach")
+LANGS = ("uk", "en")
+STATUSES = ("ok", "demo", "no")
+OUTCOMES = ("ok", "hard", "fail", "stop")
+CW = ("y", "p", "n", None)
+HEUR = tuple(f"H{i}" for i in range(1, 11))
 TOKENS = re.compile(r"\{(health|qw|n|conf|done|tasks|blockers)\}")
 TEXT_KEYS = ["headline", "lead", "lensesH", "walkH", "heurH", "matrixH", "opsH", "nextH", "planH", "testH", "dataH"]
-PREV_ST = {"fixed", "partial", "open", "new", "na", "decided"}
-VIA = {"opened", "api", "export", "snippet", "snapshot", "lab"}
+PREV_ST = ("fixed", "partial", "open", "new", "na", "decided")
+VIA = ("opened", "api", "export", "snippet", "snapshot", "lab")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PERIOD = re.compile(r"^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$")
 SECRET = re.compile(r"[?&](key|api_key|apikey|token|access_token)=", re.I)
@@ -38,9 +39,14 @@ def ice(o):
         return 0
 
 
+def sevn(o):
+    v = o.get("sev") if isinstance(o, dict) else None
+    return v if isinstance(v, int) and not isinstance(v, bool) else 0
+
+
 def ranked(ops):
     """Issue ids (1-based) by ICE, then severity, then position: the report's order."""
-    return sorted(range(1, len(ops) + 1), key=lambda j: (-ice(ops[j - 1]), -(ops[j - 1].get("sev") or 0), j))
+    return sorted(range(1, len(ops) + 1), key=lambda j: (-ice(ops[j - 1]), -sevn(ops[j - 1]), j))
 
 
 def top3(a):
@@ -49,21 +55,122 @@ def top3(a):
 
 
 def as_date(v):
+    """A YYYY-MM-DD string as a date, else None (never raises)."""
+    if not isinstance(v, str) or not DATE.match(v):
+        return None
     try:
         return datetime.date.fromisoformat(v)
-    except (TypeError, ValueError):
+    except ValueError:
         return None
 
 
+LISTS = ("lenses", "tasks", "ops", "sources", "kpis", "answers", "prev", "decisions", "attachments", "entry", "persona_src")
+DICTS = ("text", "detail", "plans", "glossary", "testplan", "arrival")
+# keys that are compared, joined or looked up: a list or an object there would crash later checks
+STRS = {"tasks": ("id",), "sources": ("name", "id", "date", "period", "url"), "kpis": ("src",), "persona_src": ("src",),
+        "decisions": ("id",), "ops": ("task", "key"), "entry": ("page",)}
+
+
+def kind(v):
+    return {dict: "an object", list: "a list", str: "a string", bool: "true/false", type(None): "null"}.get(type(v), "a number")
+
+
+def structure(a):
+    """Shape errors that would make the other checks meaningless; reported first, on their own."""
+    err = []
+    E = err.append
+    for k in ("title", "site", "persona", "audited", "next_audit"):
+        if a.get(k) is not None and not isinstance(a[k], str):
+            E(f"{k} must be a string, not {kind(a[k])}")
+    for k in LISTS:
+        v = a.get(k)
+        if v is None:
+            continue
+        if not isinstance(v, list):
+            E(f"{k} must be a list, not {kind(v)}")
+            continue
+        for i, x in enumerate(v):
+            if not isinstance(x, dict):
+                E(f"{k}[{i}] must be an object, not {kind(x)}")
+                continue
+            for f in STRS.get(k, ()):
+                if x.get(f) is not None and not isinstance(x[f], str):
+                    E(f"{k}[{i}].{f} must be a string, not {kind(x[f])}")
+    for k in DICTS:
+        v = a.get(k)
+        if v is not None and not isinstance(v, dict):
+            E(f"{k} must be an object, not {kind(v)}")
+    for k in ("detail", "plans", "glossary"):
+        for key, v in (a.get(k) if isinstance(a.get(k), dict) else {}).items():
+            if not isinstance(v, dict):
+                E(f"{k}[\"{key}\"] must be an object, not {kind(v)}")
+    def strlist(v, where):
+        if v is not None and (not isinstance(v, list) or not all(isinstance(x, str) for x in v)):
+            E(f"{where} must be a list of strings")
+
+    for key, d in (a.get("detail") if isinstance(a.get("detail"), dict) else {}).items():
+        if isinstance(d, dict):
+            if d.get("depends") is not None and not isinstance(d["depends"], list):
+                E(f"detail[\"{key}\"].depends must be a list, not {kind(d['depends'])}")
+            for f in ("steps", "accept", "alt", "copy"):
+                strlist(d.get(f), f"detail[\"{key}\"].{f}")
+            if d.get("test") is not None and not isinstance(d["test"], dict):
+                E(f"detail[\"{key}\"].test must be an object, not {kind(d['test'])}")
+    for i, t in enumerate(a.get("tasks") if isinstance(a.get("tasks"), list) else []):
+        if isinstance(t, dict) and t.get("steps") is not None:
+            if not isinstance(t["steps"], list):
+                E(f"tasks[{i}].steps must be a list, not {kind(t['steps'])}")
+            else:
+                for j, st in enumerate(t["steps"]):
+                    if not isinstance(st, dict):
+                        E(f"tasks[{i}].steps[{j}] must be an object, not {kind(st)}")
+    for i, o in enumerate(a.get("ops") if isinstance(a.get("ops"), list) else []):
+        if isinstance(o, dict) and o.get("step") is not None and (not isinstance(o["step"], int) or isinstance(o["step"], bool)):
+            E(f"ops[{i}].step must be a whole number (the step's position in its task), not {kind(o['step'])}")
+    for i, o in enumerate(a.get("ops") if isinstance(a.get("ops"), list) else []):
+        if isinstance(o, dict):
+            strlist(o.get("h"), f"ops[{i}].h")
+    strlist(a.get("rules"), "rules")
+    if isinstance(a.get("text"), dict):
+        strlist(a["text"].get("how"), "text.how")
+    if isinstance(a.get("arrival"), dict):
+        for k, v in a["arrival"].items():
+            if v is not None and not isinstance(v, str):
+                E(f"arrival.{k} must be a string, not {kind(v)}")
+    tp = a.get("testplan")
+    if isinstance(tp, dict):
+        strlist(tp.get("measure"), "testplan.measure")
+        if tp.get("tasks") is not None:
+            if not isinstance(tp["tasks"], list) or not all(isinstance(x, dict) for x in tp["tasks"]):
+                E("testplan.tasks must be a list of objects")
+            else:
+                for i, x in enumerate(tp["tasks"]):
+                    strlist(x.get("ask"), f"testplan.tasks[{i}].ask")
+    if a.get("launch") is not None and not isinstance(a["launch"], dict):
+        E(f"launch must be an object, not {kind(a['launch'])}")
+    return err
+
+
 def validate(a):
+    """(errors, warnings). Never raises: malformed data comes back as errors."""
+    if not isinstance(a, dict):
+        return ["the file is not a JSON object"], []
+    shape = structure(a)
+    if shape:
+        return shape, []
+    try:
+        return _validate(a)
+    except Exception as e:  # a shape the checks above did not foresee: an error, not a traceback
+        return [f"malformed audit.json ({type(e).__name__}: {e}); check the types against references/audit.schema.json"], []
+
+
+def _validate(a):
     err, warn = [], []
     E, W = err.append, warn.append
 
-    if not isinstance(a, dict):
-        return ["the file is not a JSON object"], []
-
     if a.get("lang") not in LANGS:
-        W(f"lang '{a.get('lang')}' has no interface dictionary; labels fall back to English (add an entry to UI and HEUR in the template)")
+        E(f"lang {a.get('lang')!r} is not supported: use one of {', '.join(sorted(LANGS))} (another language needs an "
+          "entry in the template's UI and HEUR dictionaries and in LANGS in validate_audit.py)")
 
     text = a.get("text") or {}
     for k in TEXT_KEYS:
@@ -117,11 +224,11 @@ def validate(a):
             for k in ("k", "see", "rec"):
                 if s.get(k) not in CW:
                     E(f"{q}.{k} must be y, p, n or null")
-            if f is not None and f >= 2 and not str(s.get("note", "")).strip():
+            if f in (2, 3) and not str(s.get("note", "")).strip():
                 E(f"{q} has friction {f} but no note: say what you saw")
-        if t.get("out") == "ok" and any((s.get("f") or 0) >= 3 for s in steps):
+        if t.get("out") == "ok" and any(s.get("f") == 3 for s in steps):
             W(f"{p} has a blocker step but outcome ok")
-        if t.get("out") == "stop" and steps and steps[-1].get("f") is not None and SUBMIT.search(steps[-1].get("s", "")):
+        if t.get("out") == "stop" and steps and steps[-1].get("f") is not None and SUBMIT.search(str(steps[-1].get("s", ""))):
             W(f"{p} stopped before submit, but the last step has a friction score: use f: null for the step you did not perform")
 
     # opportunities / issues
@@ -162,7 +269,7 @@ def validate(a):
             E(f"{p}.task '{o['task']}' is not a task id")
         if o.get("task") and o.get("step"):
             t = next((t for t in tasks if t.get("id") == o["task"]), None)
-            if t and not 1 <= o["step"] <= len(t.get("steps") or []):
+            if t and not 1 <= o["step"] <= len(t.get("steps") or []):  # step is an int (structure())
                 E(f"{p}.step {o['step']} is outside task {o['task']}")
         if isinstance(o.get("I"), int) and isinstance(o.get("E"), int):
             seen_pts.setdefault((o["E"], o["I"]), []).append(oid)
@@ -183,10 +290,16 @@ def validate(a):
         if not v.get("task") or not v.get("success"):
             E(f"detail[\"{oid}\"].test needs task and success: how a real user will confirm the fix")
         for dep in d.get("depends") or []:
-            if isinstance(dep, int) and not isinstance(dep, bool) and 1 <= dep <= len(ops):
-                W(f"detail[\"{oid}\"].depends {dep} is a number: write \"UX{dep:02d}\" (build_handoff reads it that way)")
+            # schema: a string "UX01" (preferred) or an issue number 1..n, which build_handoff reads as "UX01"
+            if isinstance(dep, int) and not isinstance(dep, bool):
+                if not 1 <= dep <= len(ops):
+                    E(f"detail[\"{oid}\"].depends {dep} is not an issue number (1-{len(ops)})")
+                elif dep == oid:
+                    E(f"detail[\"{oid}\"].depends names the issue itself")
+                else:
+                    W(f"detail[\"{oid}\"].depends {dep} is a number: write \"UX{dep:02d}\" (build_handoff reads it that way)")
             elif not isinstance(dep, str):
-                E(f"detail[\"{oid}\"].depends item {dep!r} must be a string like \"UX01\"")
+                E(f"detail[\"{oid}\"].depends item {dep!r} must be a string like \"UX01\" or an issue number")
             elif not DEP.match(dep) or not 1 <= int(dep[2:]) <= len(ops):
                 E(f"detail[\"{oid}\"].depends '{dep}' is not an issue id (UX01-UX{len(ops):02d})")
             elif int(dep[2:]) == oid:
@@ -203,7 +316,7 @@ def validate(a):
     order = ranked(ops)
     if len(order) > 3:
         third, fourth = ops[order[2] - 1], ops[order[3] - 1]
-        if ice(third) == ice(fourth) and (third.get("sev") or 0) == (fourth.get("sev") or 0):
+        if ice(third) == ice(fourth) and sevn(third) == sevn(fourth):
             W(f"ICE tie across rank 3: #{order[2]} and #{order[3]} both have ICE {ice(third)} and severity {third.get('sev')}; "
               "list order decides which one gets a full plan, so check the scores")
     for oid in order[:3]:
@@ -227,7 +340,7 @@ def validate(a):
             for k in ("t", "success"):
                 if not str(t.get(k, "")).strip():
                     E(f"testplan.tasks[{i}].{k} is missing")
-            if re.search(r"\b(click|press|tap|натисн|клікн)\b", t.get("t", ""), re.I):
+            if re.search(r"\b(click|press|tap|натисн|клікн)\b", str(t.get("t", "")), re.I):
                 W(f"testplan.tasks[{i}] tells the participant what to click; describe the goal, not the UI")
         if not tp.get("who"):
             E("testplan.who is missing: say who to recruit")
@@ -237,7 +350,7 @@ def validate(a):
     names = {s.get("name") for s in sources} | {s.get("id") for s in sources if s.get("id")}
     if not sources:
         E("sources is empty: list what was used and what was missing")
-    audited = as_date(a.get("audited"))
+    audited = as_date(a.get("audited"))  # None for a malformed value; reported below
     if a.get("audited") and not audited:
         E(f"audited '{a.get('audited')}' must be a date YYYY-MM-DD")
     for i, s in enumerate(sources):
@@ -246,7 +359,7 @@ def validate(a):
         if s.get("via") is not None and s.get("via") not in VIA:
             E(f"sources[{i}].via '{s.get('via')}' must be one of {', '.join(sorted(VIA))}")
         if s.get("date") is not None:
-            d = as_date(s["date"]) if DATE.match(str(s["date"])) else None
+            d = as_date(s["date"])
             if not d:
                 E(f"sources[{i}].date '{s['date']}' must be YYYY-MM-DD")
             elif audited and (audited - d).days > 14:
@@ -278,6 +391,8 @@ def validate(a):
 
     gl = a.get("glossary") or {}
     for k, v in gl.items():
+        if not str(k).strip():
+            E("glossary has an empty key: every term needs a word to match")
         if not v.get("g") or not v.get("d"):
             E(f"glossary['{k}'] needs g (short gloss) and d (definition)")
         al = v.get("aliases")
@@ -290,7 +405,7 @@ def validate(a):
     if a.get("skill") is not None and not isinstance(a.get("skill"), str):
         E("skill must be a string (the plugin name, e.g. \"ux-review\")")
     for k in ("next_audit",):
-        if a.get(k) is not None and not (DATE.match(str(a[k])) and as_date(a[k])):
+        if a.get(k) is not None and not as_date(a[k]):
             E(f"{k} '{a[k]}' must be a date YYYY-MM-DD")
     la = a.get("launch")
     if la is not None:

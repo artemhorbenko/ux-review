@@ -17,6 +17,7 @@
 - `validate_audit.py --top3` names the three issues that need full plans and warns when a tie decides rank 3; `depends` must name a real issue.
 - `tasks.json` uses the shape shared by the audit-skills family (`skill`, `version`, `site`, `launch`, `tasks`, `previous`, `decisions`).
 - Report: Ukrainian plurals, KPI words in the body font (prefer "1 / 4" in Ukrainian), glossary aliases for inflected terms, sources that wrap, amber text with better contrast, and status marks that carry a label or glyph, not colour alone. `check_report.py` names the widest element when a page scrolls sideways.
+- Review fixes: `walk.py` cancels every form submit (GET forms too) from an init script, holds navigations after the first load, closes popups and WebSockets, blocks service workers, routes the whole browser context, runs the Tab pass offline, matches blocked hosts by host name (ports no longer bypass it) and clicks reject buttons only inside a consent banner; the final count is per method. The validator reports malformed items, dates and an unsupported `lang` as errors instead of crashing (and `lang` never reaches the page unescaped); `depends` accepts an issue number in the schema too; "(+N stopped)" appears only on the completion KPI (`{done}` with `{tasks}`); an empty glossary key no longer hangs the report.
 
 ## 1.2.0 - 2026-11-24
 

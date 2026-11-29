@@ -13,15 +13,30 @@ For every URL and width it writes, into --out:
                        signal, and at desktop width a keyboard Tab log (focus order, visible focus)
   <page>-<width>.txt   the visible page text (for the fact-checker and for greps)
   <page>-<width>.png   the first screen (whole page with --full)
-  requests.json        every request it blocked and every POST/PUT the page tried
+  requests.json        every request, navigation, popup, WebSocket and form submit it blocked
   index.json           one line per page and width
 
-Never sends anything: every request that is not GET/HEAD is aborted and logged, and so are
-analytics, form backends (formspree, getform, basin, HubSpot forms…), schedulers (Calendly,
-Chili Piper…) and error reporters. Non-essential cookies are rejected by clicking the first
-visible match of --reject (repeatable) or of common banner buttons ("Reject all", "Decline",
-"Відхилити"…). Uses Playwright's bundled Chromium only (never an installed Chrome) with a
+Never sends anything (defense in depth; the host blocklist is the last layer, not the guard):
+  - every request that is not GET/HEAD is aborted and logged;
+  - an init script that runs before the page's own scripts cancels every `submit` event and
+    replaces HTMLFormElement.prototype.submit / requestSubmit, so even a GET form never submits
+    (attempts are logged);
+  - after the first load, every top-level navigation is aborted and logged (a script or a focus
+    handler that sends the browser elsewhere); popups are closed at once and logged;
+  - routing is on the browser context, so popups and iframes are covered too; service workers are
+    blocked (they could bypass routing) and WebSockets are closed before they connect;
+  - the keyboard Tab pass runs with navigation blocked and the context offline, so focus/blur
+    handlers cannot navigate or fire requests;
+  - analytics, form backends (formspree, getform, basin, HubSpot forms…), schedulers (Calendly,
+    Chili Piper…) and error reporters are blocked by host name (ports do not bypass it).
+Non-essential cookies are rejected by clicking --reject (repeatable), a known consent-platform
+button (OneTrust, Cookiebot, CookieYes, Complianz, Usercentrics, iubenda…) or a "Reject all" /
+"Decline" / "Відхилити"… button, but only inside a consent container (a known banner id/class, an
+element whose id/class names cookies or consent, or a dialog that talks about cookies) and never a
+submit button of a form. Uses Playwright's bundled Chromium only (never an installed Chrome) with a
 regular desktop Chrome user agent, and always closes the browser.
+Residual risk: a page can still fire GET requests on its own while loading (that is what loading
+is); a GET to a tracking host that is not on the blocklist reaches it.
 
 Needs: pip install playwright && playwright install chromium
 Exit codes: 0 done, 1 a page failed to load, 2 could not run.
@@ -54,15 +69,59 @@ BLOCK_HOSTS = {
     "errors": ["sentry.io", "ingest.sentry.io", "bugsnag.com", "rollbar.com", "logrocket.io", "datadoghq-browser-agent"],
 }
 
-REJECT_DEFAULT = [
+# Known consent-platform reject buttons: specific to the banner, safe to click.
+REJECT_CMP = [
     "#onetrust-reject-all-handler", "#CybotCookiebotDialogBodyButtonDecline", ".cky-btn-reject",
     "[data-cookiefirst-action='reject']", ".cmplz-deny", "#cookie_action_close_header_reject",
     ".cc-deny", "[data-testid='uc-deny-all-button']", "button.iubenda-cs-reject-btn",
-    "button:has-text('Reject all')", "button:has-text('Reject')", "button:has-text('Decline')",
-    "button:has-text('Only necessary')", "button:has-text('Necessary only')",
-    "button:has-text('Відхилити')", "button:has-text('Лише необхідні')", "button:has-text('Отклонить')",
-    "button:has-text('Alle ablehnen')", "button:has-text('Refuser')",
 ]
+# Button words, matched only inside a consent container (see FIND_REJECT).
+REJECT_WORDS = ["reject all", "reject", "decline", "only necessary", "necessary only", "deny",
+                "відхилити", "лише необхідні", "тільки необхідні", "отклонить", "alle ablehnen", "ablehnen",
+                "refuser", "tout refuser", "rechazar"]
+CONSENT_BOXES = [
+    "#onetrust-banner-sdk", "#onetrust-consent-sdk", "#CybotCookiebotDialog", ".cky-consent-container",
+    "#cookie-law-info-bar", ".cmplz-cookiebanner", ".cc-window", "#usercentrics-root", "#iubenda-cs-banner",
+    "#cookie-notice", "#cookiebanner", "#cookie-banner", ".cookie-banner", "#gdpr-cookie-notice", "#didomi-host",
+    "#qc-cmp2-container", ".fc-consent-root", "#truste-consent-track", "#cmpbox",
+    "[id*=cookie i]", "[class*=cookie i]", "[id*=consent i]", "[class*=consent i]", "[aria-label*=cookie i]",
+    "[aria-label*=consent i]",
+]
+
+# Marks the reject button of a visible consent container, or returns null. Never a form's submit button.
+FIND_REJECT = r"""([boxes, words]) => {
+  const RX = /cookie|consent|gdpr|privacy|datenschutz|confidentialit|кукі|куки|файли cookie|згод|соглас|конфіденц/i;
+  const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const set = new Set();
+  for (const s of boxes) { try { document.querySelectorAll(s).forEach(e => set.add(e)); } catch (e) {} }
+  document.querySelectorAll('[role=dialog],[role=alertdialog],[aria-modal=true]').forEach(e => set.add(e));
+  for (const box of set) {
+    if (box === document.body || box === document.documentElement || !vis(box)) continue;
+    if (!RX.test((box.innerText || '') + ' ' + (box.id || '') + ' ' + (box.getAttribute('class') || ''))) continue;
+    for (const b of box.querySelectorAll('button,[role=button],input[type=button]')) {
+      if (!vis(b)) continue;
+      if (b.form && (b.type || '').toLowerCase() !== 'button') continue;  // a submit button of a form: never
+      const t = (b.innerText || b.value || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (t && t.length < 40 && words.some(w => t.includes(w))) {
+        b.setAttribute('data-ux-walk-reject', '1');
+        return {text: t, box: box.id ? '#' + box.id : (box.getAttribute('class') || box.getAttribute('role') || box.tagName).slice(0, 60)};
+      }
+    }
+  }
+  return null;
+}"""
+
+# Runs before any page script in every frame: no form can submit, whatever the page or a click does.
+NO_SUBMIT = r"""(() => {
+  const report = (kind, d) => { try { if (window.__uxWalkLog) window.__uxWalkLog(kind, String(d || '').slice(0, 200)); } catch (e) {} };
+  const of = f => f ? (f.getAttribute('action') || f.id || f.name || '') : '';
+  window.addEventListener('submit', e => { e.preventDefault(); e.stopImmediatePropagation(); report('submit event', of(e.target)); }, true);
+  const P = HTMLFormElement.prototype;
+  Object.defineProperty(P, 'submit', {value: function () { report('form.submit()', of(this)); }, writable: false, configurable: false});
+  Object.defineProperty(P, 'requestSubmit', {value: function () { report('form.requestSubmit()', of(this)); }, writable: false, configurable: false});
+  window.open = function (u) { report('window.open()', u); return null; };  // popups: also closed by the context
+})();"""
 
 SHORTCODE = re.compile(r"\[[a-z_][a-z0-9_-]*(?:\s[^\]]*)?\]")
 
@@ -131,25 +190,32 @@ def slug(url):
     return (s[:80] or "page") + (("-" + re.sub(r"[^A-Za-z0-9]+", "", p.query)[:20]) if p.query else "")
 
 
+def _bare(h):
+    h = h.lower().strip().strip(".")
+    return h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+
+
 def host_rule(url, extra):
-    """Why a request URL must be blocked, or None."""
-    low = url.lower()
-    host = urlparse(low).netloc
+    """Why a request URL must be blocked, or None. Matches the host name (no port, no user info)."""
+    u = urlparse(url.lower())
+    host = (u.hostname or "").strip(".")
+    path = u.path or "/"
     for kind, hosts in BLOCK_HOSTS.items():
         for h in hosts:
-            if "/" in h:
-                if h in low:
-                    return kind
-            elif host == h or host.endswith("." + h):
+            hh, _, hp = h.partition("/")
+            if (host == hh or host.endswith("." + hh)) and (not hp or path.startswith("/" + hp)):
                 return kind
     for h in extra:
-        if host == h or host.endswith("." + h.lower()):
+        h = _bare(h)
+        if h and (host == h or host.endswith("." + h)):
             return "blocked by --block"
     return None
 
 
 def reject_cookies(page, selectors):
-    for sel in selectors:
+    """Click the consent banner's reject button: --reject, a known CMP button, else a reject word
+    inside a consent container. Returns what was clicked, or None."""
+    for sel in selectors + REJECT_CMP:
         try:
             loc = page.locator(sel).first
             if loc.count() and loc.is_visible():
@@ -158,6 +224,14 @@ def reject_cookies(page, selectors):
                 return sel
         except Exception:
             continue
+    try:
+        hit = page.evaluate(FIND_REJECT, [CONSENT_BOXES, REJECT_WORDS])
+        if hit:
+            page.locator("[data-ux-walk-reject]").first.click(timeout=2000)
+            page.wait_for_timeout(300)
+            return f"{hit['box']} → \"{hit['text']}\""
+    except Exception:
+        pass
     return None
 
 
@@ -181,28 +255,91 @@ def tab_log(page, n):
     return out
 
 
-def walk_one(ctx, url, width, a, log):
-    page = ctx.new_page()
-    posts = []
+class Guard:
+    """One per browser context: routing, navigation, popup, WebSocket and submit blocking, and the log."""
 
-    def on_route(route):
+    def __init__(self, ctx, a, log):
+        self.ctx, self.a, self.log = ctx, a, log
+        self.own, self.opening, self.armed = [], False, False
+        self.url, self.width, self.cur = None, None, []
+        ctx.add_init_script(NO_SUBMIT)
+        ctx.expose_binding("__uxWalkLog", self.on_submit)
+        ctx.route("**/*", self.on_route)
+        self.ws = hasattr(ctx, "route_web_socket")
+        if self.ws:
+            ctx.route_web_socket(re.compile(".*"), self.on_ws)
+        ctx.on("page", self.on_page)
+
+    def record(self, method, url, why):
+        entry = {"page": self.url, "width": self.width, "method": method, "url": str(url)[:300], "why": why}
+        self.log.append(entry)
+        self.cur.append(entry)
+        return entry
+
+    def open(self, url, width):
+        self.url, self.width, self.cur, self.armed = url, width, [], False
+        self.opening = True
+        try:
+            page = self.ctx.new_page()
+        finally:
+            self.opening = False
+        self.own.append(page)
+        return page
+
+    def on_page(self, page):
+        if self.opening or page in self.own:
+            return
+        self.record("POPUP", page.url, "popup closed")
+        try:
+            page.close()
+        except Exception:
+            pass
+
+    def on_submit(self, source, kind, detail=""):
+        if kind == "window.open()":
+            self.record("POPUP", detail, "window.open() blocked")
+        else:
+            self.record("SUBMIT", detail, f"{kind} cancelled (never submit)")
+
+    def on_ws(self, ws):
+        self.record("WS", ws.url, "WebSocket blocked")
+        try:
+            ws.close()
+        except Exception:
+            pass
+
+    def on_route(self, route):
         req = route.request
         why = None
-        if req.method not in ("GET", "HEAD"):
+        if req.is_navigation_request():
+            try:
+                frame = req.frame
+            except Exception:  # issued before its frame exists: a new window (popup)
+                frame = None
+            if frame is None:
+                why = "popup navigation blocked"
+            elif frame.parent_frame is None:
+                if frame.page not in self.own:
+                    why = "popup navigation blocked"
+                elif self.armed:
+                    why = "navigation blocked (only the first load is allowed)"
+        if not why and req.method not in ("GET", "HEAD"):
             why = f"{req.method} blocked (never submit)"
-        else:
-            kind = host_rule(req.url, a.block)
+        if not why:
+            kind = host_rule(req.url, self.a.block)
             if kind:
                 why = f"{kind} blocked"
         if why:
-            entry = {"page": url, "width": width, "method": req.method, "url": req.url[:300], "why": why}
-            if req.method not in ("GET", "HEAD"):
-                posts.append(entry)
-            log.append(entry)
+            self.record(req.method if "navigation" not in why else "NAV", req.url, why)
+            if why.startswith("navigation"):
+                # an aborted main-frame navigation shows an error page; a 204 keeps the current page
+                return route.fulfill(status=204, body="")
             return route.abort()
         return route.continue_()
 
-    page.route("**/*", on_route)
+
+def walk_one(guard, url, width, a):
+    page = guard.open(url, width)
     res = {"url": url, "width": width}
     try:
         resp = page.goto(url, wait_until="domcontentloaded", timeout=a.timeout * 1000)
@@ -210,15 +347,20 @@ def walk_one(ctx, url, width, a, log):
             page.wait_for_load_state("load", timeout=a.timeout * 1000)
         except Exception:
             pass
+        guard.armed = True  # from here on the page may not leave this URL
         res["status"] = resp.status if resp else None
         res["final_url"] = page.url
-        res["cookie_reject"] = reject_cookies(page, a.reject + REJECT_DEFAULT)
+        res["cookie_reject"] = reject_cookies(page, a.reject)
         page.evaluate("scrollTo(0,0)")
         page.wait_for_timeout(300)
         p = page.evaluate(PROBE)
         text = p.pop("text") or ""
         res.update(p)
-        res["challenge"] = detect_challenge(res["status"] or 0, p.get("title"), text, len(text))
+        ch = detect_challenge(res["status"] or 0, p.get("title"), text, len(text))
+        stop, note = ch if isinstance(ch, tuple) else (ch, None)  # core v2: (stop reason, warning)
+        res["challenge"] = stop
+        if note:
+            res["challenge_warning"] = note
         res["lang_signal"] = {"text": lang_signal(text), "title": lang_signal(p.get("title") or "")}
         res["shortcodes"] = sorted(set(SHORTCODE.findall(text)))[:30]
         declared, guess = (p.get("lang") or "")[:2].lower(), res["lang_signal"]["text"]["guess"]
@@ -231,17 +373,23 @@ def walk_one(ctx, url, width, a, log):
             f.write(text)
         page.screenshot(path=base + ".png", full_page=a.full)
         if width >= 1000 and a.tabs:
+            # focus/blur handlers may navigate or fetch: navigation is blocked (armed) and the context is offline
+            guard.ctx.set_offline(True)
             try:
                 res["tab_log"] = tab_log(page, a.tabs)
-            except Exception as e:  # a Tab + focus handler that navigates, a dialog…
+            except Exception as e:  # a dialog, a closed page…
                 res["tab_log_error"] = str(e).splitlines()[0][:200]
-        res["posts_blocked"] = posts
+            finally:
+                guard.ctx.set_offline(False)
+        res["posts_blocked"] = [x for x in guard.cur if x["method"] not in ("GET", "HEAD", "NAV", "POPUP", "SUBMIT", "WS")]
+        res["guard"] = [x for x in guard.cur if x["method"] in ("NAV", "POPUP", "SUBMIT", "WS")]
         with open(base + ".json", "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=False, indent=1)
         res["files"] = [base + ".json", base + ".txt", base + ".png"]
     except Exception as e:
         res["error"] = str(e).splitlines()[0][:300]
     finally:
+        guard.armed = False
         page.close()
     return res
 
@@ -270,7 +418,7 @@ def main(argv=None):
         print("playwright is not installed: pip install playwright && playwright install chromium")
         return 2
     os.makedirs(a.out, exist_ok=True)
-    log, index, failed = [], [], 0
+    log, index, failed, ws_note = [], [], 0, ""
     with sync_playwright() as pw:
         try:
             browser = pw.chromium.launch()  # bundled Chromium only
@@ -281,20 +429,25 @@ def main(argv=None):
             for w in widths:
                 mobile = w < 700
                 ctx_args = dict(viewport={"width": w, "height": 844 if mobile else 900},
-                                user_agent=MOBILE_UA if mobile else CHROME_UA, locale="en-US")
+                                user_agent=MOBILE_UA if mobile else CHROME_UA, locale="en-US",
+                                service_workers="block")  # a service worker could fetch past the route
                 if mobile:
                     ctx_args.update(is_mobile=True, has_touch=True, device_scale_factor=2)
                 if a.storage_state:
                     ctx_args["storage_state"] = a.storage_state
                 ctx = browser.new_context(**ctx_args)
                 try:
+                    guard = Guard(ctx, a, log)
+                    if not guard.ws and not ws_note:
+                        ws_note = "WebSockets were not blocked: this Playwright has no route_web_socket (needs 1.48+)"
+                        print(ws_note)
                     for i, url in enumerate(a.urls):
                         if i or w != widths[0]:
                             time.sleep(a.pause)
-                        r = walk_one(ctx, url, w, a, log)
+                        r = walk_one(guard, url, w, a)
                         failed += 1 if r.get("error") else 0
                         index.append({k: r.get(k) for k in ("url", "width", "status", "final_url", "title", "lang", "challenge",
-                                                            "cookie_reject", "sideways_scroll", "shortcodes", "lang_mismatch", "error", "files")})
+                                                            "challenge_warning", "cookie_reject", "sideways_scroll", "shortcodes", "lang_mismatch", "error", "files")})
                         flag = r.get("error") or r.get("challenge") or ""
                         print(f"{w:>5}px {r.get('status')} {url} {('· ' + flag) if flag else ''}")
                 finally:
@@ -305,8 +458,12 @@ def main(argv=None):
         json.dump(log, f, ensure_ascii=False, indent=1)
     with open(os.path.join(a.out, "index.json"), "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=1)
-    posts = [x for x in log if x["method"] not in ("GET", "HEAD")]
-    print(f"{len(index)} page views → {a.out}/; blocked {len(log)} requests, of them {len(posts)} POST/PUT (nothing was sent)")
+    by = {}
+    for x in log:
+        by[x["method"]] = by.get(x["method"], 0) + 1
+    parts = ", ".join(f"{n} {m}" for m, n in sorted(by.items(), key=lambda kv: (-kv[1], kv[0])))
+    print(f"{len(index)} page views → {a.out}/; blocked {len(log)}" + (f" ({parts})" if parts else "") +
+          "; nothing was sent" + (f"; {ws_note}" if ws_note else ""))
     return 1 if failed else 0
 
 

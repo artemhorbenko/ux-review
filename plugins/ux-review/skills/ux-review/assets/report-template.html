@@ -1563,7 +1563,7 @@ const rich=v=>tok(v).replace(/\[\[(.+?)\]\]/g,'<span class="red">$1</span>');
 const T={prevH:L.prevH,...(D.text||{})};
 document.querySelectorAll("[data-t]").forEach(e=>{const v=T[e.dataset.t];if(v==null||v===""||(Array.isArray(v)&&!v.length)){e.remove();return}e.innerHTML=Array.isArray(v)?v.map((x,i)=>`<p>${i+1}. ${rich(x)}</p>`).join(""):(e.dataset.t=="footer"?" · ":"")+rich(v)});
 // Words inside a KPI figure ("3 of 5", "3 з 5") go in the body font: some display glyphs read as digits.
-const kpiv=v=>{const raw=String(v),x=tok(raw);let h=/\d/.test(x)?x.replace(/(^|\s)([^\s\d%/+−–.,:×-][^\s\d]*)(?=\s|$)/gu,'$1<small class="kw">$2</small>'):x;if(stopped&&/\{tasks\}/.test(raw))h+=` <small class="kx">(+${stopped} ${plural(stopped,L.stopped)})</small>`;return h};
+const kpiv=v=>{const raw=String(v),x=tok(raw);let h=/\d/.test(x)?x.replace(/(^|\s)([^\s\d%/+−–.,:×-][^\s\d]*)(?=\s|$)/gu,'$1<small class="kw">$2</small>'):x;if(stopped&&/\{done\}/.test(raw)&&/\{tasks\}/.test(raw))h+=` <small class="kx">(+${stopped} ${plural(stopped,L.stopped)})</small>`;return h};
 document.getElementById("kpis").innerHTML=(D.kpis||[]).map(k=>{const nd=k.v==null||k.v==="";return `<div class="kpi"><div class="num${nd?" nd":k.hot?" red":""}">${nd?"—":kpiv(k.v)}</div><small>${tok(k.l)}${nd?" · "+L.noData:""}</small></div>`}).join("");
 // launch readiness verdict
 const LA=D.launch,lae=document.getElementById("launch");
@@ -1625,10 +1625,10 @@ else{document.getElementById("prev").remove();document.querySelector('.nav a[hre
 const cb=document.getElementById("confBar");cb.style.width=conf+"%";cb.className=conf<40?"low":conf<70?"mid":"";
 document.getElementById("confNum").textContent=pct(conf);
 // tooltips
-const keys=[...Object.keys(GL),...Object.keys(ALIAS).filter(a=>!(a in GL))].sort((a,b)=>b.length-a.length);
+const keys=[...Object.keys(GL),...Object.keys(ALIAS).filter(a=>!(a in GL))].filter(k=>k.trim()).sort((a,b)=>b.length-a.length);
 const termOf=k=>GL[k]?k:ALIAS[k];
 const rx=keys.length?new RegExp("(?<![A-Za-zА-Яа-яІіЇїЄєҐґ0-9])("+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![A-Za-zА-Яа-яІіЇїЄєҐґ0-9])","g"):null;
-const wrapTerms=root=>{if(!rx)return;root.querySelectorAll("p,li,td,dd,h3,.lab,.ttl").forEach(el=>{if(el.closest("nav,svg,.chips,#tip,.gloss,summary .tag"))return;const seen=new Set();const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(".t,code,svg,button,.out,.sev,.ev")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const nodes=[];while(w.nextNode())nodes.push(w.currentNode);nodes.forEach(n=>{const s=n.nodeValue;rx.lastIndex=0;if(!rx.test(s))return;rx.lastIndex=0;const f=document.createDocumentFragment();let last=0,m;while(m=rx.exec(s)){const k=termOf(m[1]);if(seen.has(k))continue;seen.add(k);f.append(s.slice(last,m.index));const b=document.createElement("button");b.className="t";b.type="button";b.dataset.k=k;b.textContent=m[1];f.append(b);last=m.index+m[1].length}if(last){f.append(s.slice(last));n.replaceWith(f)}})})};
+const wrapTerms=root=>{if(!rx)return;root.querySelectorAll("p,li,td,dd,h3,.lab,.ttl").forEach(el=>{if(el.closest("nav,svg,.chips,#tip,.gloss,summary .tag"))return;const seen=new Set();const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(".t,code,svg,button,.out,.sev,.ev")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});const nodes=[];while(w.nextNode())nodes.push(w.currentNode);nodes.forEach(n=>{const s=n.nodeValue;rx.lastIndex=0;if(!rx.test(s))return;rx.lastIndex=0;const f=document.createDocumentFragment();let last=0,m;while(m=rx.exec(s)){if(!m[0]){rx.lastIndex++;continue}const k=termOf(m[1]);if(seen.has(k))continue;seen.add(k);f.append(s.slice(last,m.index));const b=document.createElement("button");b.className="t";b.type="button";b.dataset.k=k;b.textContent=m[1];f.append(b);last=m.index+m[1].length}if(last){f.append(s.slice(last));n.replaceWith(f)}})})};
 wrapTerms(document.body);
 wrapCells();
 document.getElementById("gloss").innerHTML=Object.keys(GL).sort((a,b)=>a.localeCompare(b)).map(k=>`<dt>${esc(k)}</dt><dd>${GL[k].d}</dd>`).join("");

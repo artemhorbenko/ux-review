@@ -19,6 +19,6 @@ Then ask: "Do a UX review of example.com for a first-time buyer and give me the 
 
 ## Privacy
 
-Every data source is used read-only. The walk never submits forms, payments, messages or sign-ups: `walk.py` aborts every non-GET request and blocks analytics, form backends and schedulers. It rejects non-essential cookies, never logs in to someone's account and never solves CAPTCHAs. The scripts use only the Python standard library (`walk.py` and the render check use Playwright with its bundled Chromium), need no credentials and send nothing anywhere. Real reviews stay on your machine or in private artifacts.
+Every data source is used read-only. The walk never submits forms, payments, messages or sign-ups: `walk.py` aborts every non-GET request, cancels every form submit, holds navigations after the first load, closes popups and WebSockets, and blocks analytics, form backends and schedulers as an extra layer. It rejects non-essential cookies, never logs in to someone's account and never solves CAPTCHAs. The scripts use only the Python standard library (`walk.py` and the render check use Playwright with its bundled Chromium), need no credentials and send nothing anywhere. Real reviews stay on your machine or in private artifacts.
 
 MIT license.

@@ -43,9 +43,15 @@ grep -q '"launch"' "$V.html" && ok "report embeds launch" || no "report embeds l
 # broken inputs must fail
 for b in "$T"/in/broken-*.json; do
   n=$(basename "$b" .json)
-  if $PY $S/scripts/validate_audit.py "$b" >/dev/null 2>&1; then no "$n should fail"; else ok "$n fails"; fi
+  if $PY $S/scripts/validate_audit.py "$b" >"$T/b.out" 2>&1; then no "$n should fail"; else
+    grep -q "Traceback" "$T/b.out" && { no "$n: traceback"; cat "$T/b.out"; } || ok "$n fails cleanly"; fi
   if $PY $S/scripts/build_report.py "$b" "$T/x.html" >/dev/null 2>&1; then no "$n should not build"; else ok "$n not built"; fi
 done
+# lang never reaches the markup unescaped, even with --force
+$PY $S/scripts/build_report.py "$T/in/broken-lang-xss.json" "$T/xss.html" --force >/dev/null 2>&1
+grep -q '<html lang="en"' "$T/xss.html" && ! grep -q '<html lang="\\"' "$T/xss.html" && ok "lang allowlisted in <html lang>" || no "lang reaches <html lang>"
+$PY $S/scripts/build_handoff.py "$T/in/broken-depends-range.json" "$T/dr.md" --force >/dev/null 2>"$T/dr.err" && grep -q "99 is not another issue" "$T/dr.err" \
+  && ok "handoff --force drops out-of-range depends" || no "handoff out-of-range depends"
 echo '{"lang":' >"$T/bad.json"
 $PY $S/scripts/validate_audit.py "$T/bad.json" >/dev/null 2>&1 && no "invalid JSON should fail" || ok "invalid JSON fails"
 
@@ -60,15 +66,63 @@ m = re.search(r'id="audit">\n?(.*?)\n?</script>', t, re.S)
 assert json.loads(m.group(1).replace("<\\/", "</")) == json.load(open(f"{s}/assets/example-audit.en.json", encoding="utf-8"))
 PYEOF
 
+# rendered page: "(+N stopped)" only on the completion KPI; an empty glossary key does not hang the page
+if $PY -c "import playwright" 2>/dev/null; then
+  $PY $S/scripts/build_report.py "$T/in/variant-kpi-tasks.json" "$T/kpi.html" >/dev/null 2>&1
+  $PY $S/scripts/build_report.py "$T/in/broken-glossary-empty-key.json" "$T/gl.html" --force >/dev/null 2>&1
+  $PY - "$T/kpi.html" "$T/gl.html" <<'PYEOF' && ok "report: stopped suffix on the completion KPI only; empty glossary key renders" || no "report KPI suffix / empty glossary key"
+import sys
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    try:
+        p = b.new_page()
+        p.set_default_timeout(15000)
+        p.goto("file://" + sys.argv[1])
+        k = p.eval_on_selector_all("#kpis .kpi .num", "e => e.map(x => x.innerText)")
+        assert "зупинена" in k[0] and "зупинена" not in k[1], k
+        p.goto("file://" + sys.argv[2])
+        assert p.evaluate("document.querySelectorAll('#kpis .kpi').length") > 0
+        assert p.evaluate("document.querySelectorAll('button.t').length") > 0, "glossary terms not wrapped"
+    finally:
+        b.close()
+PYEOF
+fi
+
 # walk.py on a local fixture (bundled Chromium only)
 if $PY -c "import playwright" 2>/dev/null; then
   PORT=$($PY -c "import socket;s=socket.socket();s.bind(('127.0.0.1',0));print(s.getsockname()[1])")
-  $PY -m http.server "$PORT" --bind 127.0.0.1 --directory tests/fixture-site >/dev/null 2>&1 &
+  $PY -m http.server "$PORT" --bind 127.0.0.1 --directory tests/fixture-site >"$T/server.log" 2>&1 &
   SRV=$!
   sleep 1
   $PY $S/scripts/walk.py "http://127.0.0.1:$PORT/" "http://127.0.0.1:$PORT/uk.html" --out "$T/walk" --pause 0 --tabs 8 >"$T/walk.log" 2>&1 \
     && ok "walk.py runs" || { no "walk.py runs"; cat "$T/walk.log"; }
   kill $SRV 2>/dev/null; wait $SRV 2>/dev/null
+  $PY - "$T/walk" "$T/server.log" <<'PYEOF' && ok "walk.py guards (no submit, no navigation, popup closed, WebSocket, port-proof host block, offline Tab pass, consent-only reject)" || no "walk.py guards"
+import json, os, sys
+d, srv = sys.argv[1], open(sys.argv[2]).read()
+# the server never saw a submitted form, a navigation away, a popup, a focus-handler request or a WebSocket
+for bad in ("/search", "/away.html", "/focus-nav.html", "/popup.html", "/focus-ping", "/ws"):
+    assert bad not in srv, f"server got {bad}:\n{srv}"
+req = json.load(open(os.path.join(d, "requests.json")))
+kinds = {r["method"] for r in req}
+assert {"SUBMIT", "NAV", "POPUP", "WS"} <= kinds, kinds
+sub = " ".join(r["why"] for r in req if r["method"] == "SUBMIT")
+assert "form.submit()" in sub and "form.requestSubmit()" in sub and "submit event" in sub, sub
+assert any(r["method"] == "NAV" and "/away.html" in r["url"] for r in req), "consent reload not blocked"
+assert any("google-analytics.com:8080" in r["url"] and r["why"].startswith("analytics") for r in req), "port bypassed the blocklist"
+idx = json.load(open(os.path.join(d, "index.json")))
+desk = json.load(open([x for x in idx if x["width"] == 1280 and not x["url"].endswith("uk.html")][0]["files"][0]))
+assert "#cookie" in desk["cookie_reject"] and "decline" in desk["cookie_reject"], desk["cookie_reject"]
+assert desk["final_url"].endswith("/") and desk["guard"], desk["final_url"]
+sys.path.insert(0, "plugins/ux-review/skills/ux-review/scripts")
+from walk import host_rule
+assert host_rule("https://www.google-analytics.com:443/x", []) == "analytics"
+assert host_rule("https://user@formspree.io:8443/f/x", []) == "form"
+assert host_rule("https://www.facebook.com/tr?id=1", []) == "analytics" and host_rule("https://www.facebook.com/page", []) is None
+assert host_rule("https://forms.example.com:9000/x", ["example.com:9000"]) == "blocked by --block"
+assert host_rule("https://notformspree.io/x", []) is None
+PYEOF
   $PY - "$T/walk" <<'PYEOF' && ok "walk.py output (fold, forms, cookies, blocking, tab log, shortcodes, lang)" || no "walk.py output"
 import json, os, sys
 d = sys.argv[1]

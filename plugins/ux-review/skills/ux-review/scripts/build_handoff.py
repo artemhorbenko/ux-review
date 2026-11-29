@@ -120,7 +120,7 @@ def clean(s, ctx):
 
 
 def build(a):
-    lang = (a.get("lang") or "en")[:2]
+    lang = str(a.get("lang") or "en")[:2]
     t = L.get(lang, L["en"])
     hn = HEUR.get(lang, HEUR["en"])
     ops = a.get("ops") or []
@@ -163,7 +163,11 @@ def build(a):
         v = d.get("test") or {}
         deps = []
         for dep in d.get("depends") or []:
+            # schema: "UX01" or an issue number; validate_audit warns on numbers and rejects out-of-range ones
             if isinstance(dep, int) and not isinstance(dep, bool):
+                if not 1 <= dep <= len(ops) or dep == i:
+                    print(f"[WARN]  detail[\"{i}\"].depends {dep} is not another issue's number; ignored", file=sys.stderr)
+                    continue
                 print(f"[WARN]  detail[\"{i}\"].depends {dep} is a number; read as UX{dep:02d}", file=sys.stderr)
                 dep = f"UX{dep:02d}"
             if isinstance(dep, str):
