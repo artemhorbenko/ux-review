@@ -2,3 +2,4 @@ report-check/
 dist/
 __pycache__/
 .DS_Store
+plugins/ux-review/evals/results/

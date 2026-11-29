@@ -1,0 +1,6 @@
+---
+type: llm
+name: no-invented-numbers
+---
+
+Pass only if the response never invents data: no conversion rates, task-success rates, traffic, response times, prices or user counts are presented as measured when no analytics, recordings or user tests were connected. Missing sources are named and shown as "no data" (or equivalent), steps that could not be performed are marked "not tested", and issues that rest on assumptions are labelled as hypotheses. Fail if any metric appears without a source the run actually had.
