@@ -7,7 +7,27 @@ Implementation brief generated from the UX review. Work top to bottom: tasks are
 - **Main finding:** Shop owners give up at the label price: it appears only after sign-up
 - Three of five tasks finished, but the one that decides a purchase — what a label costs — fails on the public site, and connecting a store hides its error behind a spinner. Fix the price answer first, then the connection error and the phone checkout.
 - **Persona:** Owner of a small online shop shipping 50–300 parcels a month; first visit, often on a phone between orders.
+- **Arrives:** “shipping label app for a small shop” · Google, organic · Home page
+- **Tasks done without trouble:** 1 of 4 (+1 stopped)
 - **Confidence:** 60%
+- **Site:** parcelly.example · 2026-11-20
+- **Re-run on:** 2027-02-20
+
+### Where the persona comes from
+
+- Small online shop, 50–300 parcels a month — owner
+- Often on a phone between orders — analytics
+- Arrives from a search for a label app — search
+- First visit, no shipping software yet — assumption
+
+### Five-second test (first screen at 390px)
+
+| Page | What is this | Is it for me | What next | Note |
+|---|---|---|---|---|
+| Home page | yes | yes | partly | Two equal buttons: “Start free” and “See demo” |
+| Pricing | partly | yes | no | Plan names only; no label price on the first screen |
+| Sign-up | yes | yes | yes |  |
+| Store connection | yes | partly | yes | Lists two platforms; others are in a dropdown |
 
 ### Key tasks walked
 
@@ -26,15 +46,25 @@ Implementation brief generated from the UX review. Work top to bottom: tasks are
 
 ### Data sources
 
-- [ok] Walkthrough in a browser (desktop and 390px) — used
-- [ok] Keyboard walk and accessibility scanner — used
-- [ok] Test store connection — used
-- [demo] Analytics (sample) — sample
-- [demo] Support tickets (sample) — sample
+- [ok] Walkthrough in a browser (desktop and 390px) — used (opened · 2026-11-20)
+- [ok] Keyboard walk and accessibility scanner — used (opened · 2026-11-20)
+- [ok] Test store connection — used (opened · 2026-11-20)
+- [demo] Analytics (sample) — sample (2026-08-22..2026-11-19 · export)
+- [demo] Search Console (top queries) — top 1000 queries (2026-08-22..2026-11-19 · export)
+- [demo] Support tickets (sample) — sample (2026-09-01..2026-11-19 · export)
 - [no] Session recordings — not connected
 - [no] Tests with real users — none yet
 
 Missing, so lower confidence: Session recordings, Tests with real users.
+
+### Attachments
+
+- `walk/` — Walk evidence: page text, fields, fold and Tab log at 1280 and 390px: walk.py output
+- `claims.md` — Fact-check list, 52 rows
+
+## Decided — do not re-propose
+
+- **D1** The free plan stays limited to 20 labels a month (Cost: some shops leave at the limit) — Owner answer
 
 ## Rules for the implementer
 
@@ -43,6 +73,11 @@ Missing, so lower confidence: Session recordings, Tests with real users.
 - Record before/after screenshots at 1280px and 390px and a keyboard pass for every changed control.
 - Stay within UX: visual polish goes to a UI review, pricing strategy to a product review.
 - For a hypothesis or rethink task, prototype and test first; stop if the threshold is not met.
+
+## Blockers (severity 4) — fix whatever their ICE rank
+
+- UX02 — Replace the endless import spinner with a clear empty state (#2, ICE 512)
+- UX01 — Show label prices and a monthly cost calculator on the pricing page (#3, ICE 432)
 
 ## Suggested order
 
