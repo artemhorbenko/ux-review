@@ -14,7 +14,11 @@ plugins/ux-review/                     the only folder that ships to users
     SKILL.md                           the process Claude follows
     references/                        lenses, data sources, report spec, audit.schema.json
     assets/                            report-template.html, example audit, example hands-off
-    scripts/                           validate_audit, build_report, build_handoff, check_report
+    scripts/                           validate_audit, build_report, build_handoff, check_report, walk;
+                                       shared core: site_facts, diff_audit, claims (copied from _research/core, never edited here)
+  hooks/                               PostToolUse validation hook (shared core)
+  evals/                               claude plugin eval cases (results/ ignored)
+tests/                                 run_tests.sh + walk.py fixture (not shipped)
 evals/                                 scenarios, trigger prompts, results log (anonymised)
 docs/                                  README screenshots
 ux-review-skill.zip                    Claude app upload, rebuilt on every skill change
@@ -25,7 +29,7 @@ CLAUDE.md, STATUS.md, CHANGELOG.md     repo docs; never move them into plugins/
 
 - Respond to the maintainer in Ukrainian; code, docs and commits in English.
 - Never invent numbers. Missing data shows as "no data" (`v: null`, `f: null`) and lowers confidence.
-- Audit only the production domain the user names. Subdomains (`get.`, `go.`, `lp.`, `staging.`) are often old A/B tests or staging copies: note them, do not review them. Prove a page is missing with menus, the sitemap and same-origin requests, never from a `no-cors` response.
+- Review the host the user names, even a subdomain (a launch candidate is the product). Subdomains reached by a link or search without being asked (`get.`, `go.`, `lp.`, `staging.`) are often old A/B tests or staging copies: note them, do not review them. Prove a page is missing with menus, the sitemap and same-origin requests, never from a `no-cors` response.
 - One product per review. Never open or quote competitors' or review sites; a "compare with X" task becomes "find why to choose this product": is there a comparison or "why us" page, and can the navigation reach it?
 - Real audits stay private (artifacts or local files). Nothing in this repo may name a real audited site, client data or private links; log runs in `evals/results.md` anonymised.
 - Public demos use fictional products only (current: "Parcelly").
@@ -43,14 +47,14 @@ python $S/scripts/build_handoff.py audit.json handoff.md --json tasks.json
 python $S/scripts/check_report.py report.html --out ./report-check   # needs playwright + Chromium, or --browser /path/to/chrome
 ```
 
-Before committing a template or script change, run all four on `assets/example-audit.en.json`, regenerate `assets/example-handoff.en.md`, re-embed the example JSON in `assets/report-template.html` if the example changed, and check that a deliberately broken input fails validation.
+Before committing a template or script change, run `sh tests/run_tests.sh` (with `. ~/dev/.audit-venv/bin/activate` for Playwright): it runs every script on every `assets/example-*.json` and a Ukrainian launch-mode variant, checks broken inputs fail, walks a local fixture, and fails when `example-handoff.en.md` or the example embedded in the template is stale. Then `claude plugin validate --strict plugins/ux-review` and `claude plugin validate --strict .`.
 
 ## Release
 
-1. Bump the version in `.claude-plugin/marketplace.json` and `plugins/ux-review/.claude-plugin/plugin.json`.
+1. Bump the version in `.claude-plugin/marketplace.json`, `plugins/ux-review/.claude-plugin/plugin.json` and `VERSION` in `scripts/build_handoff.py` (it goes into tasks.json).
 2. Add a section to `CHANGELOG.md` (user-facing changes only).
 3. Rebuild the ZIP: `rm -f ux-review-skill.zip && cd plugins/ux-review/skills && zip -qr ../../../ux-review-skill.zip ux-review -x '*__pycache__*'`
-4. `claude plugin validate .`
+4. `claude plugin validate --strict plugins/ux-review` and `claude plugin validate --strict .`
 5. Commit and push. Tags and GitHub releases are created by the maintainer.
 
 ## Related repos

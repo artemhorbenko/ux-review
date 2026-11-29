@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0 - 2026-11-29
+
+- **The host you name is the product**, even a subdomain. New start question: is a redesign or migration in progress? With a launch candidate the review runs in launch-readiness mode: the report opens with a ready / not ready verdict and its blockers, and the hands-off brief starts with them.
+- **Blockers strip**: every severity-4 issue is pinned above the ICE table, so a hard but critical fix cannot sink to the bottom.
+- **Five-second test** on each entry page (what is this, is it for me, what next, at 390px), shown above the task strip.
+- **Persona with an origin**: the arrival query (Search Console is the best source) and where each persona attribute came from (owner, data, or assumption). When the persona arrives from search, the walk starts on that landing page.
+- Tasks stopped on purpose before a submit no longer count as "not done": the KPI reads "1 of 4 (+1 stopped)".
+- **`walk.py`** saves evidence of the walk with Playwright: page text, headings, links, the first screen, form fields (with pre-selected options), raw shortcodes, a language check and a keyboard Tab log at 1280 and 390px. It rejects cookies, blocks analytics, form backends and schedulers, and aborts every POST.
+- **Never-submit recipe**: block the form endpoint before trying an empty submit to see validation messages; an in-page `#anchor` form that only opens another form may be used after checking its markup and network.
+- New checks: multilingual sites (the switch keeps the page, same forms in every language, text matches `<html lang>`), raw WordPress shortcodes in rendered pages, B2B quote modals (wrong defaults per entry page, context carried from the page, a response-time promise), Search Console queries as decision-support evidence, a services/B2B reading of the lenses, proving content is absent by grepping the sitemap pages.
+- **Since the last audit**: with a previous `audit.json` (any skill of this family) `diff_audit.py` compares runs; the report and the hands-off brief list each earlier finding as fixed, partly fixed, open, new, decided or no longer applying. Owner decisions are listed once as "Decided — do not re-propose".
+- **Fact-check checklist**: `claims.py` lists every number and quotation with its source for a separate reviewer; unresolved claims cannot stay in the top 3.
+- Sources take an id, URL, date, period and how they were read; stale sources and API keys in URLs are flagged. Attachments (walk evidence, crawl files) and a re-run date are listed in the data section and the brief.
+- `site_facts.py` for page facts, polite sitemap crawls and bot-wall checks; a plugin hook validates `audit.json` after every write.
+- `validate_audit.py --top3` names the three issues that need full plans and warns when a tie decides rank 3; `depends` must name a real issue.
+- `tasks.json` uses the shape shared by the audit-skills family (`skill`, `version`, `site`, `launch`, `tasks`, `previous`, `decisions`).
+- Report: Ukrainian plurals, KPI words in the body font (prefer "1 / 4" in Ukrainian), glossary aliases for inflected terms, sources that wrap, amber text with better contrast, and status marks that carry a label or glyph, not colour alone. `check_report.py` names the widest element when a page scrolls sideways.
+
 ## 1.2.0 - 2026-11-24
 
 - A competitor task is reframed, not dropped: "find why to choose this product over alternatives" — is there a comparison or "why us" page on the product, and can the navigation reach it?

@@ -2,10 +2,11 @@
 
 Living state of the work. Update at the end of every session. Public repo: no real site names, client data or private links here.
 
-**Version:** 1.2.0 (2026-11-24)
+**Version:** 1.3.0 (2026-11-29)
 
 ## Done recently
 
+- 1.3.0 (core v2, 2026-11-29): shared core copied (site_facts, diff_audit, claims, validation hook, shared data-sources block); optional launch / prev / decisions / attachments / next_audit / source id-url-date-period-via / glossary aliases / ops key; blockers strip; tasks.json shared shape; ux items: named host is the product, launch-readiness mode, five-second test (`entry`), persona `arrival` + `persona_src`, stopped tasks out of the done denominator, `walk.py`, never-submit recipe, multilingual + shortcode + B2B quote-modal checks, GSC as evidence, 5 worst tasks for the test plan, uk plurals, KPI connector words, check_report widest element; plugin README/LICENSE/evals; `tests/run_tests.sh` (35 checks incl. walk.py on a local fixture).
 - 1.0.0: 10 UX lenses, cognitive walkthrough of key tasks, Nielsen heuristics and severity, ICE; report template with tasks as rows of steps coloured by friction; 5-task usability-test plan; hands-off file (`handoff.md` + `tasks.json`) with task/step, heuristics, proposed change and a usability check per issue; `check_report.py` for desktop, tablet and phone.
 - 1.0.1: review only the named production domain; prove missing pages with menus, sitemap and same-origin requests.
 - 1.1.0–1.2.0: one product per review; a competitor task is reframed as "find why to choose this product" (comparison or "why us" page reachable from the navigation).
@@ -18,12 +19,15 @@ Living state of the work. Update at the end of every session. Public repo: no re
 
 ## Next
 
-1. Maintainer: create git tags v1.0.0–v1.2.0 and a GitHub Release (the session cannot push tags).
+1. Maintainer: review and push the 1.3.0 commits; create git tags v1.0.0–v1.3.0 and a GitHub Release (the session cannot push tags).
 2. Maintainer: share the public demo artifact publicly (it is published but private until shared).
 3. Test the install in Claude Code desktop and in the Claude app (upload the ZIP).
 4. Run trigger evals from `evals/trigger-evals.json` with the skill-creator skill; tune the description.
 5. Add a Ukrainian demo (`example-audit.json` with `lang: uk`) and a screenshots-only scenario run.
 6. Run a real phone check (touch, real viewport) instead of a 390px frame; add an accessibility scanner run when the shell can reach the site.
+7. Run the plugin eval cases (`claude plugin eval plugins/ux-review`) and log the scores; add a square icon (`.claude-plugin/icon.png`, the only `validate --strict` directory warning).
+8. Research items not done yet (from the installed-skills comparison): per-fold CTA reachability and the "almost left" screen on phone (optional step `fold`); multi-persona conflict matrix (max 2 extra personas); usability-test `metrics` per task + guardrail + recruit-count reason; keyboard pass as a 7-item checklist counted in the accessibility lens; optional `search.py` prompts from ui-ux-pro-max.
+9. Real-run test of `walk.py` on a live site (cookie banners in the wild, a site with a captcha for headless agents); consider `--click` steps to open a modal before dumping.
 
 ## Open questions
 

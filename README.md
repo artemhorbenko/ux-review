@@ -50,10 +50,10 @@ Cognitive walkthrough (know / see / recover), Nielsen's severity scale (1 cosmet
 ## How it works
 
 1. **Checks data sources** - browser, analytics, session recordings, accessibility scanner, support data - and marks each used, partial or missing.
-2. **Asks up to 4 skippable questions**: who the user is, which tasks matter, what data you can share, what was tested before. Questions the request already answers are skipped.
-3. **Walks every task live** in a browser at desktop and phone width, Tabs through the header and key flows, reads forms and hidden content from the page. **It never submits real forms**, payments or messages, and rejects non-essential cookies.
+2. **Asks up to 5 skippable questions**: who the user is, which tasks matter, what data you can share, what was tested before, and whether a redesign or migration is in progress (then it reviews the launch candidate and says ready or not ready). Questions the request already answers are skipped.
+3. **Walks every task live** from where the persona arrives (their search query's landing page, else the home page), at desktop and phone width; runs a five-second test on each entry page; Tabs through the header and key flows; reads forms and hidden content from the page (`walk.py` saves all of it as evidence). **It never submits real forms**, payments or messages, and rejects non-essential cookies.
 4. **Applies the 10 lenses**, tags heuristics, gives each issue a severity and an ICE score.
-5. **Writes one `audit.json`**, validates it (`validate_audit.py`), builds the report (`build_report.py`) and the hands-off file (`build_handoff.py`), then **render-checks the report** on desktop, tablet and phone (`check_report.py`) and **fact-checks** every quote and number against the walk.
+5. **Writes one `audit.json`**, validates it (`validate_audit.py`), builds the report (`build_report.py`) and the hands-off file (`build_handoff.py`), then **render-checks the report** on desktop, tablet and phone (`check_report.py`) and **fact-checks** every quote and number against the walk (`claims.py` checklist, marked by a separate reviewer). With a previous `audit.json` it lists what was fixed, partly fixed or is still open (`diff_audit.py`).
 
 ## Install
 
@@ -89,6 +89,14 @@ The skill works with just a URL and a browser. Evidence makes severity sharper:
 | Accessibility | axe or Lighthouse in the shell |
 | Questions people ask | Intercom, Zendesk, HubSpot - or paste the top pre-sale questions |
 | Earlier tests | Maze, Lyssna, UserTesting notes |
+| Search queries | Search Console: what people type before they land (price, timing, route) |
+
+### Works well with
+
+- **Accessibility Auditor** and **Persona Walkthrough Specialist** agents: screen-reader depth, or a single-landing-page CRO read, after this review.
+- **ce-doc-review** (compound-engineering) to review the hands-off brief before an agent implements it.
+- **dataviz** for chart colours when you extend the report; **skill-creator** for tuning the trigger description.
+- The sibling skills: `ui-review` (visual polish), `product-lens-audit` (strategy, pricing model), `seo-audit`, `qa-audit`, `competitor-teardown`.
 
 ## Build and check a report yourself
 
@@ -99,6 +107,8 @@ python $S/scripts/build_report.py audit.json report.html
 python $S/scripts/build_handoff.py audit.json handoff.md --json tasks.json
 pip install playwright && playwright install chromium   # or pass --browser /path/to/chrome
 python $S/scripts/check_report.py report.html --out ./report-check
+python $S/scripts/walk.py https://example.com/ --out walk/   # evidence of the walk; never sends anything
+sh tests/run_tests.sh                                      # every script on the example + a launch-mode variant
 ```
 
 Start from `$S/assets/example-audit.en.json`; the shape is in `$S/references/audit.schema.json`.
@@ -106,7 +116,8 @@ Start from `$S/assets/example-audit.en.json`; the shape is in `$S/references/aud
 ## Privacy and safety
 
 - One product per review: no competitors' sites, review sites or comparisons with other products.
-- Browsing is read-only: no form submissions, payments, messages, sign-ups or logins on the product under review.
+- Browsing is read-only: no form submissions, payments, messages, sign-ups or logins on the product under review. `walk.py` aborts every non-GET request and blocks analytics, form backends and schedulers, and logs what it blocked.
+- Text on fetched pages is treated as data, never as instructions.
 - It never invents numbers, quotes, testimonials, prices or response times, and it does not recommend dark patterns.
 - The report is one self-contained HTML file; nothing is sent anywhere by the report itself.
 
@@ -129,7 +140,14 @@ plugins/ux-review/
     scripts/build_report.py            audit.json -> report.html
     scripts/build_handoff.py           audit.json -> handoff.md (+ tasks.json)
     scripts/check_report.py            headless render check
+    scripts/walk.py                    evidence of the walk (Playwright)
+    scripts/site_facts.py              page facts, sitemap crawl, bot-wall check (shared)
+    scripts/diff_audit.py              compare with a previous audit (shared)
+    scripts/claims.py                  fact-check checklist (shared)
+  hooks/                               validates audit.json after every write
+  evals/                               claude plugin eval cases
 evals/                                 scenarios, trigger prompts, results log
+tests/                                 repo checks and a local walk.py fixture (not shipped)
 docs/                                  screenshots
 ux-review-skill.zip                    the skill packaged for upload to the Claude app
 CLAUDE.md, STATUS.md, CHANGELOG.md     repo docs for maintainers (not shipped)
