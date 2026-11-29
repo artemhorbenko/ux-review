@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parcelly test page</title>
+<link rel="alternate" hreflang="uk" href="/uk.html"><link rel="alternate" hreflang="x-default" href="/">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST000"></script>
+<script>
+  // tries to send things on load: walk.py must abort all of them
+  fetch('/api/track', {method: 'POST', body: 'x=1'}).catch(() => {});
+  fetch('https://formspree.io/f/test', {method: 'POST', body: 'email=a@b.c'}).catch(() => {});
+  fetch('https://assets.calendly.com/assets/external/widget.js').catch(() => {});
+</script>
+<style>body{font:16px sans-serif;margin:0}#cookie{position:fixed;bottom:0;left:0;right:0;background:#eee;padding:12px}
+.btn{display:inline-block;padding:10px 16px;background:#111;color:#fff}</style></head>
+<body>
+<header><a href="/">Parcelly</a> <nav><a href="/pricing">Pricing</a> <a href="/uk.html">Українська</a></nav></header>
+<main>
+<h1>Shipping labels for small shops</h1>
+<p>Print labels for every carrier in one place.</p>
+<a class="btn" href="#quote">Get a quote</a>
+<div style="height:1200px"></div>
+<h2>Get a quote</h2>
+<p>[contact-form-7 id="12" title="Quote"]</p>
+<form id="quote" action="https://formspree.io/f/test" method="post">
+  <label for="em">Email</label><input id="em" name="email" type="email" required autocomplete="email">
+  <label for="ph">Phone</label><input id="ph" name="phone" type="text">
+  <label><input type="radio" name="mode" value="road" checked> Road</label>
+  <label><input type="radio" name="mode" value="air"> Air</label>
+  <button type="submit">Send request</button>
+</form>
+</main>
+<div id="cookie">We use cookies. <button onclick="document.cookie='consent=all';this.parentNode.remove()">Accept all</button>
+<button id="rej" onclick="document.cookie='consent=none';this.parentNode.remove()">Reject all</button></div>
+</body></html>
