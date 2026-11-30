@@ -11,6 +11,7 @@ Standard library only.
 import datetime
 import json
 import re
+import urllib.parse
 import sys
 
 # Tuples, not sets: `x in tuple` never raises on an unhashable value (a list where a string belongs).
@@ -27,9 +28,32 @@ PREV_ST = ("fixed", "partial", "open", "new", "na", "decided")
 VIA = ("opened", "api", "export", "snippet", "snapshot", "lab")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PERIOD = re.compile(r"^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$")
-SECRET = re.compile(r"[?&](key|api_key|apikey|token|access_token)=", re.I)
+# query / fragment parameter names that carry credentials (compared lowercased); see credential_param
+SECRET_PARAMS = {
+    "key", "api_key", "apikey", "api-key", "token", "access_token", "refresh_token", "id_token", "auth_token",
+    "client_secret", "secret", "password", "passwd", "pass", "pwd", "sig", "signature", "auth", "authorization",
+    "sessionid", "session_id", "jwt", "bearer", "private_key", "access_key", "secret_key", "credential", "credentials",
+    "x-amz-signature", "x-amz-credential", "x-amz-security-token", "x-goog-signature", "x-goog-credential",
+}
+SECRET_SUFFIXES = ("_token", "-token", "_secret", "-secret", "_api_key", "-api-key", "_password", "_signature")
 DEP = re.compile(r"^UX\d{2,}$")
 SUBMIT = re.compile(r"\b(submit|send|book|sign ?up|register|pay|checkout|відправ|надісл|оплат|зареєстр)", re.I)
+
+
+def credential_param(url):
+    """Name of the first credential-like part of a URL (query, fragment or user:password@), else None."""
+    try:
+        u = urllib.parse.urlsplit(str(url))
+        if u.password is not None or (u.username and "@" in u.netloc):
+            return "user:password@"
+    except ValueError:
+        return None
+    for part in (u.query, u.fragment):
+        for name, _ in urllib.parse.parse_qsl(part, keep_blank_values=True):
+            n = name.strip().lower()
+            if n in SECRET_PARAMS or n.endswith(SECRET_SUFFIXES):
+                return name
+    return None
 
 
 def ice(o):
@@ -155,6 +179,10 @@ def validate(a):
     """(errors, warnings). Never raises: malformed data comes back as errors."""
     if not isinstance(a, dict):
         return ["the file is not a JSON object"], []
+    try:
+        json.dumps(a, allow_nan=False)
+    except ValueError:  # Python reads NaN/Infinity; the page's JSON.parse cannot
+        return ["the file contains NaN or Infinity: use a number or null (no data); the page cannot parse them"], []
     shape = structure(a)
     if shape:
         return shape, []
@@ -353,6 +381,15 @@ def _validate(a):
     audited = as_date(a.get("audited"))  # None for a malformed value; reported below
     if a.get("audited") and not audited:
         E(f"audited '{a.get('audited')}' must be a date YYYY-MM-DD")
+    # every source field the builders join or print must be a string (a number there crashes them)
+    for _i, _s in enumerate(a.get("sources") if isinstance(a.get("sources"), list) else []):
+        if not isinstance(_s, dict):
+            continue
+        if not (isinstance(_s.get("name"), str) and _s["name"].strip()):
+            E(f"sources[{_i}].name must be a non-empty string")
+        for _k in ("note", "url", "period", "date", "via"):
+            if _s.get(_k) is not None and not isinstance(_s[_k], str):
+                E(f"sources[{_i}].{_k} must be a string")
     for i, s in enumerate(sources):
         if s.get("status") not in STATUSES:
             E(f"sources[{i}].status must be ok, demo or no")
@@ -366,7 +403,7 @@ def _validate(a):
                 W(f"sources[{i}] '{s.get('name')}' was read on {s['date']}, more than 14 days before the audit date: re-check it or say why")
         if s.get("period") is not None and not PERIOD.match(str(s["period"])):
             E(f"sources[{i}].period '{s['period']}' must be YYYY-MM-DD..YYYY-MM-DD")
-        if s.get("url") and SECRET.search(str(s["url"])):
+        if s.get("url") and credential_param(str(s["url"])):
             E(f"sources[{i}].url carries a credential-like parameter (key=, token=…): remove it, keys never go into the report")
         if len(str(s.get("note", ""))) > 80:
             W(f"sources[{i}].note is {len(s['note'])} characters: keep it short (about 3 words) and put the period in `period`")

@@ -116,11 +116,11 @@ idx = json.load(open(os.path.join(sys.argv[1], "index.json")))
 assert idx and "_cf_chl_opt" in (idx[0]["challenge"] or ""), idx
 PYEOF
   kill $SRV 2>/dev/null; wait $SRV 2>/dev/null
-  $PY - "$T/walk" "$T/server.log" <<'PYEOF' && ok "walk.py guards (no submit, no navigation, popup closed, WebSocket, port-proof host block, offline Tab pass and reject click, consent-only reject)" || no "walk.py guards"
+  $PY - "$T/walk" "$T/server.log" <<'PYEOF' && ok "walk.py guards (no submit, no navigation, popup closed, WebSocket, port-proof host block, offline Tab pass and reject click, delayed fetch after reject, consent-only reject)" || no "walk.py guards"
 import json, os, sys
 d, srv = sys.argv[1], open(sys.argv[2]).read()
 # the server never saw a submitted form, a navigation away, a popup, a focus-handler request or a WebSocket
-for bad in ("/search", "/away.html", "/focus-nav.html", "/popup.html", "/focus-ping", "/consent-ping", "/ws"):
+for bad in ("/search", "/away.html", "/focus-nav.html", "/popup.html", "/focus-ping", "/consent-ping", "/late-ping", "/ws"):
     assert bad not in srv, f"server got {bad}:\n{srv}"
 req = json.load(open(os.path.join(d, "requests.json")))
 kinds = {r["method"] for r in req}

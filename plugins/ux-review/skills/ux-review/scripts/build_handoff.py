@@ -119,6 +119,15 @@ def clean(s, ctx):
     return s.replace("[[", "**").replace("]]", "**")
 
 
+
+def merged_rules(a, defaults):
+    """The default rules always stay (they carry the never-submit and never-invent rules); the audit's
+    own `rules` are added after them, never instead of them."""
+    custom = a.get("rules") if isinstance(a, dict) else None
+    custom = [r for r in custom if isinstance(r, str) and r.strip()] if isinstance(custom, list) else []
+    return list(dict.fromkeys(list(defaults) + custom))
+
+
 def build(a):
     lang = str(a.get("lang") or "en")[:2]
     t = L.get(lang, L["en"])
@@ -311,7 +320,7 @@ def build(a):
         w("")
     w(f"## {t['rules']}")
     w("")
-    for r in (a.get("rules") or t["default_rules"]):
+    for r in merged_rules(a, t["default_rules"]):
         w(f"- {r}")
     w("")
     sev4 = [tk for tk in tasks if tk["severity"] == 4]

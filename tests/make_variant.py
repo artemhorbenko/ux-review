@@ -45,6 +45,12 @@ dump("broken-testplan.json", b)
 b = copy.deepcopy(a)
 b["prev"] = [{"t": "x", "st": "maybe"}]
 dump("broken-prev.json", b)
+b = copy.deepcopy(a)
+b["sources"][-1].pop("name", None)  # a "no" source without a name crashed the hand-off
+dump("broken-source-name.json", b)
+b = copy.deepcopy(a)
+b["sources"][0]["url"] = "https://user:pass@example.test/data"
+dump("broken-secret-userinfo.json", b)
 
 # malformed shapes: the validator must report errors, never a traceback
 bad = {

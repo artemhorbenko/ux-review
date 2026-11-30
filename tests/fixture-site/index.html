@@ -40,5 +40,5 @@
 <form id="search" action="/search" method="get"><input name="q" value="labels"><button id="sbtn">Reject</button></form>
 </main>
 <div id="cookie">We use cookies. <button onclick="document.cookie='consent=all';this.parentNode.remove()">Accept all</button>
-<button id="rej" onclick="document.cookie='consent=none';fetch('/consent-ping').catch(()=>{});this.parentNode.remove();setTimeout(()=>location.assign('/away.html'),50)">Decline</button></div>
+<button id="rej" onclick="document.cookie='consent=none';fetch('/consent-ping').catch(()=>{});this.parentNode.remove();setTimeout(()=>fetch('/late-ping').catch(()=>{}),600);setTimeout(()=>location.assign('/away.html'),50)">Decline</button></div>
 </body></html>

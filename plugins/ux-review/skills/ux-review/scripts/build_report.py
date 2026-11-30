@@ -22,7 +22,7 @@ BLOCK = re.compile(r'(<script type="application/json" id="audit">\n?)(.*?)(\n?</
 
 
 def build(audit, template):
-    blob = json.dumps(audit, ensure_ascii=False, indent=1)
+    blob = json.dumps(audit, ensure_ascii=False, indent=1, allow_nan=False)  # NaN breaks JSON.parse
     # Every "<" becomes the JSON escape \u003c: valid JSON for JSON.parse, and no </script> or <!--
     # can end or confuse the script block. ("<\!--" was an invalid JSON escape: a "<!--" in any text blanked the page.)
     blob = blob.replace("<", "\\u003c")
@@ -34,7 +34,7 @@ def build(audit, template):
     page = re.sub(r'<html lang="[^"]*"', f'<html lang="{lang}"', page, count=1)
     title = audit.get("title")
     if title:
-        safe = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        safe = str(title).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         page = re.sub(r"<title>.*?</title>", lambda m: f"<title>{safe}</title>", page, count=1, flags=re.S)
     return page
 
@@ -58,7 +58,11 @@ def main():
         print(f"Not built: {len(err)} error(s). Fix them or pass --force.")
         return 1
     with open(a.template, encoding="utf-8") as f:
-        page = build(audit, f.read())
+        try:
+            page = build(audit, f.read())
+        except ValueError as e:  # no data block in the template, or NaN/Infinity in the data
+            print(f"[ERROR] {e}")
+            return 1
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(page)
     print(f"Written {a.out} ({len(page) // 1024} KB). Next: python {os.path.join(HERE, 'check_report.py')} {a.out}")

@@ -68,6 +68,12 @@ Missing, so lower confidence: Session recordings, Tests with real users.
 
 ## Rules for the implementer
 
+- Do not submit real forms, payments or messages while testing; use staging or a test mode.
+- Keep URLs; if a page moves, add a 301 redirect from the old address.
+- For every change record before/after screenshots at 1280px and 390px and a keyboard pass (Tab, Enter, Escape).
+- Do not invent prices, numbers, testimonials or promises; use only what the business confirms.
+- Stay within UX: visual polish belongs to a UI review, strategy to a product review.
+- When a task is a hypothesis, run its usability check first and stop if the threshold is not met.
 - Do not buy real labels or connect real customer stores while testing; use the test store and test payment mode.
 - Rates shown publicly must come from the live rate service, never typed by hand.
 - Record before/after screenshots at 1280px and 390px and a keyboard pass for every changed control.

@@ -28,7 +28,10 @@ Never sends anything (defense in depth; the host blocklist is the last layer, no
     blocked (they could bypass routing) and WebSockets are closed before they connect (Playwright
     1.48+ is required for that; an older one makes walk.py exit 2);
   - the cookie-reject click and the keyboard Tab pass run with navigation blocked and the context
-    offline, so click and focus/blur handlers cannot navigate or fire requests;
+    offline, so click and focus/blur handlers cannot navigate or fire requests; from the reject
+    click until the page closes, script-initiated requests (fetch, XHR, beacons, EventSource,
+    "other") are aborted too, so a handler that fires a GET later (a timer) is stopped as well;
+    images, styles, fonts and scripts still load so the screenshot stays complete;
   - analytics, form backends (formspree, getform, basin, HubSpot forms…), schedulers (Calendly,
     Chili Piper…) and error reporters are blocked by host name (ports do not bypass it).
 Non-essential cookies are rejected by clicking --reject (repeatable), a known consent-platform
@@ -257,12 +260,17 @@ def tab_log(page, n):
     return out
 
 
+# Requests a page's scripts issue themselves (not the document's own subresources).
+SCRIPT_REQUESTS = ("fetch", "xhr", "ping", "eventsource", "websocket", "other")
+
+
 class Guard:
     """One per browser context: routing, navigation, popup, WebSocket and submit blocking, and the log."""
 
     def __init__(self, ctx, a, log):
         self.ctx, self.a, self.log = ctx, a, log
         self.own, self.opening, self.armed = [], False, False
+        self.interacted = False  # after the first click: script requests (fetch/XHR/beacon) are aborted
         self.url, self.width, self.cur = None, None, []
         ctx.add_init_script(NO_SUBMIT)
         ctx.expose_binding("__uxWalkLog", self.on_submit)
@@ -278,6 +286,7 @@ class Guard:
 
     def open(self, url, width):
         self.url, self.width, self.cur, self.armed = url, width, [], False
+        self.interacted = False
         self.opening = True
         try:
             page = self.ctx.new_page()
@@ -325,6 +334,8 @@ class Guard:
                     why = "navigation blocked (only the first load is allowed)"
         if not why and req.method not in ("GET", "HEAD"):
             why = f"{req.method} blocked (never submit)"
+        if not why and self.interacted and req.resource_type in SCRIPT_REQUESTS:
+            why = f"{req.resource_type} after an interaction blocked"
         if not why:
             kind = host_rule(req.url, self.a.block)
             if kind:
@@ -351,6 +362,7 @@ def walk_one(guard, url, width, a):
         res["status"] = resp.status if resp else None
         res["final_url"] = page.url
         # the reject click runs site handlers that may fetch or beacon: the context is offline meanwhile
+        guard.interacted = True  # until the page closes: a delayed handler cannot fetch either
         guard.ctx.set_offline(True)
         try:
             res["cookie_reject"] = reject_cookies(page, a.reject)
@@ -400,6 +412,7 @@ def walk_one(guard, url, width, a):
     finally:
         guard.armed = False
         page.close()
+        guard.interacted = False
     return res
 
 
