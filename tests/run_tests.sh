@@ -214,7 +214,7 @@ EOF2
 $PY $S/scripts/validate_audit.py "$T/plan-launch.json" >"$T/pl.val" 2>&1 && ok "validate: null lens scores accepted" || { no "validate: null lens scores"; cat "$T/pl.val"; }
 $PY $S/scripts/validate_audit.py "$T/plan-bad.json" >"$T/pb.val" 2>&1
 grep -q "no lens has a score, so {health}" "$T/pb.val" && grep -q "launch.ready is true, but no lens has a score" "$T/pb.val" && ok "validate: unscored audit cannot use {health} or be ready" || { no "validate: unscored checks"; cat "$T/pb.val"; }
-$PY - "$S/assets/example-audit.en.json" "$T/mixed.json" <<'EOF2'
+$PY - "$S/assets/example-audit.en.json" "$T/mixed.json" "$T/short.json" <<'EOF2'
 import json, sys
 a = json.load(open(sys.argv[1]))
 for l in a["lenses"][1:]:
@@ -222,9 +222,14 @@ for l in a["lenses"][1:]:
 a["text"]["headline"] = "UX health is {health}/100"
 a["launch"] = {"candidate": "new.example.com", "ready": True, "blockers": []}
 json.dump(a, open(sys.argv[2], "w"))
+a = json.load(open(sys.argv[1]))
+a["lenses"] = a["lenses"][:-1]
+a["text"]["headline"] = "UX health is {health}/100"
+json.dump(a, open(sys.argv[3], "w"))
 EOF2
 $PY $S/scripts/validate_audit.py "$T/mixed.json" >"$T/mx.val" 2>&1
 grep -q "lenses without a score.*{health} has no value: leave it out of text" "$T/mx.val" && grep -q "launch.ready is true, but lenses without a score" "$T/mx.val" && ok "validate: partly scored audit cannot use {health} or be ready" || { no "validate: partly scored"; cat "$T/mx.val"; }
+$PY $S/scripts/validate_audit.py "$T/short.json" 2>&1 | grep -q "only 9 of 10 lenses are scored, so {health}" && ok "validate: a missing lens blocks {health}" || no "validate: missing lens"
 $PY $S/scripts/build_handoff.py "$T/plan-launch.json" "$T/pl.md" >/dev/null 2>&1
 grep -q "worst friction not tested" "$T/pl.md" && ! grep -q "worst friction 0/3" "$T/pl.md" && ok "handoff: unwalked task friction is not tested" || no "handoff: unwalked friction"
 grep -q "cannot confirm ready" "$T/pl.md" && ok "handoff: unscored launch says cannot confirm ready" || no "handoff: cannot confirm ready"

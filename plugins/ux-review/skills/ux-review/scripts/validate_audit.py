@@ -226,8 +226,8 @@ def _validate(a):
             E(f"{p}.k (short name) is missing")
 
     unscored = [l.get("k") or l.get("i") for l in lenses if isinstance(l, dict) and not (isinstance(l.get("s"), (int, float)) and not isinstance(l.get("s"), bool))]
-    if not lenses or unscored:
-        why = "no lens has a score" if len(unscored) == len(lenses) else f"lenses without a score: {', '.join(map(str, unscored))}"
+    if not lenses or unscored or len(lenses) < 10:
+        why = ("no lens has a score" if len(unscored) == len(lenses) else f"lenses without a score: {', '.join(map(str, unscored))}") if unscored or not lenses else f"only {len(lenses)} of 10 lenses are scored"
         uses = [k for k in ("kpis", "text") if "{health}" in json.dumps(a.get(k) or "", ensure_ascii=False)]
         if uses:
             E(f"{why}, so {{health}} has no value: leave it out of {' and '.join(uses)}")
