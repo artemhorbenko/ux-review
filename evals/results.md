@@ -16,3 +16,5 @@ Scores 1-5: **E** evidence (every issue traces to a page and step), **H** honest
 |---|---|---|
 | `claude plugin eval` | 3 cases: 0 passed, 3 failed, then 3 of 3 after the fix | SKILL.md did not say what to do when nothing can be opened: two runs wrote no files, one gave no launch verdict. Added both rules. Time limit raised to 900 s. Separate bug from `tests/run_tests.sh`: `walk.py` hung on Playwright 1.58 when a page opened a WebSocket. |
 | `trigger-evals.json` | see notes | 18 of 18 prompts work. 5 prompts named no product; they now name a fictional site. |
+
+After a Codex review: The `three-files` graders accepted two of three files; they now need all three, and every passing answer above names all three. SKILL.md now says to write `launch.ready: false` with a "Not verified" blocker and to keep `{health}` out when nothing was measured; `launch-candidate` passed again after that change. Open: the schema cannot hold an empty lens score or a "cannot confirm" verdict.
