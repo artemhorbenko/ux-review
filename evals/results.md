@@ -18,3 +18,5 @@ Scores 1-5: **E** evidence (every issue traces to a page and step), **H** honest
 | `trigger-evals.json` | see notes | 18 of 18 prompts work. 5 prompts named no product; they now name a fictional site. |
 
 After a Codex review: The `three-files` graders accepted two of three files; they now need all three, and every passing answer above names all three. SKILL.md now says to write `launch.ready: false` with a "Not verified" blocker and to keep `{health}` out when nothing was measured; `launch-candidate` passed again after that change. Open: the schema cannot hold an empty lens score or a "cannot confirm" verdict.
+
+Later on 2026-12-20, after a code review: `launch-candidate` first failed its single run, then passed 1 of 3, then 2 of 3 runs. Changes: a check plan labels tasks "Not walked" instead of "Stopped at submit", the reply has one "Candidate · Baseline · Verdict" line and a "Blockers" heading, and the grader says what a blocker is when no host could be opened. Open: some replies with an unreachable host put the form and redirect risks under "top checks" instead of "Blockers". `no-data-site` passed.

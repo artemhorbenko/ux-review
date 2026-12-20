@@ -28,6 +28,13 @@ VERSION = "1.3.0"
 TOKENS = re.compile(r"\{(health|qw|n|conf|done|tasks|blockers)\}")
 
 
+def outcome(u):
+    """Label key of a task: "stop" with no step tested means nobody walked it ("none")."""
+    if u.get("out") == "stop" and all(s.get("f") is None for s in u.get("steps") or []):
+        return "none"
+    return u.get("out")
+
+
 def plural_uk(n, one, few, many):
     """Ukrainian plural: 1 крок, 2 кроки, 5 кроків, 21 крок, 11 кроків."""
     n = abs(int(n))
@@ -68,7 +75,7 @@ HEUR = {
 }
 L = {
     "en": dict(title="Hands-off", intro="Implementation brief generated from the UX review. Work top to bottom: tasks are ordered by ICE, and a task always comes after the ones it depends on. Every task ends with a short usability check; a fix is done when real users pass it, not when the code ships. Treat \"rethink\" and \"hypothesis\" tasks as experiments: prototype and test before building.",
-               context="Context", finding="Main finding", persona="Persona", conf="Confidence", walked="Key tasks walked", out={"ok": "done", "hard": "done with trouble", "fail": "failed", "stop": "stopped at submit"},
+               context="Context", finding="Main finding", persona="Persona", conf="Confidence", walked="Key tasks walked", out={"ok": "done", "hard": "done with trouble", "fail": "failed", "stop": "stopped at submit", "none": "not walked"},
                answers="Owner answers and assumptions", skipped="skipped", sources="Data sources", missing="Missing, so lower confidence",
                rules="Rules for the implementer", order="Suggested order", tasks="Tasks", task="Task", ice="ICE", type="Type", sev="Severity", evidence="Evidence",
                type_o="fix", type_x="rethink", ev_o="observed", ev_h="hypothesis", lens="Lens", where="Where", step="step", heur="Heuristics broken",
@@ -90,7 +97,7 @@ L = {
                               "Stay within UX: visual polish belongs to a UI review, strategy to a product review.",
                               "When a task is a hypothesis, run its usability check first and stop if the threshold is not met."]),
     "uk": dict(title="Hands-off", intro="Бриф на впровадження, згенерований з UX-рев'ю. Ідіть згори донизу: задачі впорядковано за ICE, і кожна стоїть після тих, від яких залежить. Кожна задача закінчується короткою перевіркою з користувачами; виправлення готове, коли люди її проходять, а не коли код у проді. Задачі «переосмислити» і «гіпотеза» — експерименти: спершу прототип і тест.",
-               context="Контекст", finding="Головна знахідка", persona="Персона", conf="Впевненість", walked="Пройдені ключові задачі", out={"ok": "виконано", "hard": "з труднощами", "fail": "не вдалося", "stop": "зупинено перед відправкою"},
+               context="Контекст", finding="Головна знахідка", persona="Персона", conf="Впевненість", walked="Пройдені ключові задачі", out={"ok": "виконано", "hard": "з труднощами", "fail": "не вдалося", "stop": "зупинено перед відправкою", "none": "не пройдено"},
                answers="Відповіді власника й припущення", skipped="пропущено", sources="Джерела даних", missing="Бракує, тому впевненість нижча",
                rules="Правила для виконавця", order="Рекомендований порядок", tasks="Задачі", task="Задача", ice="ICE", type="Тип", sev="Серйозність", evidence="Доказ",
                type_o="виправити", type_x="переосмислити", ev_o="спостережено", ev_h="гіпотеза", lens="Лінза", where="Де", step="крок", heur="Порушені евристики",
@@ -276,7 +283,7 @@ def build(a):
         w("")
         for u in utasks:
             worst = max((s.get("f") or 0 for s in u.get("steps") or []), default=0)
-            w(f"- {u['id']} {u.get('t')} — {t['out'].get(u.get('out'), u.get('out'))}; {count(lang, len(u.get('steps') or []), STEPS)}, {t['worstf']} {worst}/3")
+            w(f"- {u['id']} {u.get('t')} — {t['out'].get(outcome(u), outcome(u))}; {count(lang, len(u.get('steps') or []), STEPS)}, {t['worstf']} {worst}/3")
         w("")
     if a.get("answers"):
         w(f"### {t['answers']}")

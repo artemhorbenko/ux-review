@@ -23,6 +23,7 @@ Living state of the work. Update at the end of every session. Public repo: no re
 
 ## Next
 
+0. Make `launch-candidate` (plugin eval) stable: 2 of 3 runs pass on 2026-12-20, see `evals/results.md`.
 0. Allow `null` lens scores and a "cannot confirm ready" launch verdict in the schema, validator, template and hands-off file (found 2026-12-20).
 1. Maintainer: review and push the 1.3.0 commits; create git tags v1.0.0–v1.3.0 and a GitHub Release (the session cannot push tags).
 2. Maintainer: share the public demo artifact publicly (it is published but private until shared).

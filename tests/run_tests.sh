@@ -184,6 +184,19 @@ else
   echo "  skip walk.py (no playwright)"
 fi
 
+# a check plan (nothing walked) must not claim that tasks were stopped at a submit
+$PY - "$S/assets/example-audit.en.json" "$T/plan.json" <<'EOF'
+import json, sys
+a = json.load(open(sys.argv[1]))
+for t in a["tasks"]:
+    t["out"] = "stop"
+    for s in t["steps"]:
+        s.update(f=None, k=None, see=None, rec=None)
+json.dump(a, open(sys.argv[2], "w"))
+EOF
+$PY $S/scripts/build_handoff.py "$T/plan.json" "$T/plan.md" >/dev/null 2>&1
+grep -q "not walked" "$T/plan.md" && ! grep -q "stopped at submit" "$T/plan.md" && ok "handoff: check plan says not walked" || no "handoff: check plan label"
+
 # hook: validates an audit.json write, silent for other files, never fails
 H=plugins/ux-review/hooks/validate_on_write.py
 cp $S/assets/example-audit.en.json "$T/audit.json"

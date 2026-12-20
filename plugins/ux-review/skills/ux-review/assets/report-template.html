@@ -1501,7 +1501,7 @@ const UI={
   why:"Що побачили",change:"Запропонована зміна",todo:"Що зробити",metric:"Метрика",effort:"Зусилля",risk:"Ризик",rtype:"Тип ризику",thr:"Поріг успіху",pm:"Pre-mortem",alt:"Розглянуті альтернативи",copy:"Варіанти тексту",
   where:"Де",heurL:"Евристики",sevL:"Серйозність",verify:"Перевірити з користувачами",vTask:"Завдання",vOk:"Успіх, якщо",vWatch:"Що спостерігати",
   sev:["","косметична","дрібна","серйозна","блокер"],fric:["немає","дрібне","серйозне","блокер"],notTested:"не перевірено",
-  out:{ok:"Виконано",hard:"З труднощами",fail:"Не вдалося",stop:"Зупинено перед відправкою"},cw:{y:"Так",p:"Частково",n:"Ні",x:"—"},
+  out:{ok:"Виконано",hard:"З труднощами",fail:"Не вдалося",stop:"Зупинено перед відправкою",none:"Не пройдено"},cw:{y:"Так",p:"Частково",n:"Ні",x:"—"},
   worst:"Найгірший крок",stepW:"крок",persona:"Персона",
   tpWho:"Учасники",tpN:"Скільки",tpMethod:"Формат",tpBefore:"Перед сесією",tpStart:"Старт",tpOk:"Успіх",tpWatch:"Що спостерігати",tpAsk:"Спитати після",tpMeasure:"Що вимірювати",tpAfter:"Після сесій",
   hIssues:"проблем",hNone:"не порушено",
@@ -1523,7 +1523,7 @@ const UI={
   why:"What we saw",change:"Proposed change",todo:"What to do",metric:"Metric",effort:"Effort",risk:"Risk",rtype:"Risk type",thr:"Success threshold",pm:"Pre-mortem",alt:"Alternatives considered",copy:"Copy variants",
   where:"Where",heurL:"Heuristics",sevL:"Severity",verify:"Verify with users",vTask:"Task",vOk:"Success when",vWatch:"Watch for",
   sev:["","cosmetic","minor","major","blocker"],fric:["none","minor","major","blocker"],notTested:"not tested",
-  out:{ok:"Done",hard:"Done with trouble",fail:"Failed",stop:"Stopped at submit"},cw:{y:"Yes",p:"Partly",n:"No",x:"—"},
+  out:{ok:"Done",hard:"Done with trouble",fail:"Failed",stop:"Stopped at submit",none:"Not walked"},cw:{y:"Yes",p:"Partly",n:"No",x:"—"},
   worst:"Worst step",stepW:"step",persona:"Persona",
   tpWho:"Participants",tpN:"How many",tpMethod:"Format",tpBefore:"Before the session",tpStart:"Start",tpOk:"Success",tpWatch:"Watch for",tpAsk:"Ask afterwards",tpMeasure:"What to measure",tpAfter:"After the sessions",
   hIssues:"issues",hNone:"not broken",
@@ -1554,6 +1554,8 @@ const GL={},ALIAS={};Object.entries(RAW.glossary||{}).forEach(([k,v])=>{GL[k]={g
 const health=lenses.length?Math.round(lenses.reduce((a,b)=>a+b.s,0)/lenses.length):0;
 const qw=ops.filter(o=>o.I>=6&&o.eff<=5).length;
 const conf=sources.length?Math.round(sources.reduce((a,s)=>a+(s[2]=="ok"?1:s[2]=="demo"?.6:0),0)/sources.length*100):0;
+// "stop" with no step tested: nobody walked the task, so do not say it was stopped at a submit.
+const outOf=t=>t.out=="stop"&&(t.steps||[]).every(s=>s.f==null)?"none":t.out||"ok";
 // A task stopped on purpose (a submit we must not press) is left out of the "done" denominator.
 const done=tasks.filter(t=>t.out=="ok").length,stopped=tasks.filter(t=>t.out=="stop").length,blockers=tasks.reduce((a,t)=>a+(t.steps||[]).filter(s=>s.f===3).length,0);
 const plural=(n,f)=>{if(LG=="uk"||LG=="ru"){const a=Math.abs(n)%100,b=a%10;return f[b==1&&a!=11?0:b>=2&&b<=4&&(a<12||a>14)?1:2]}return f[n==1?0:f.length-1]};
@@ -1578,7 +1580,7 @@ if(ENT.length)ene.innerHTML=`<h3>${L.eH}</h3><div class="erow hd"><span class="e
 const fcls=f=>f==null?"fn":"f"+f;
 const worstOf=t=>{let w=null;(t.steps||[]).forEach((s,i)=>{if(s.f!=null&&(w==null||s.f>w.f))w={...s,i:i+1}});return w};
 const fr=document.getElementById("friction");
-if(tasks.length){fr.innerHTML=tasks.map(t=>{const w=worstOf(t);return `<div class="trow"><div class="lab">${t.id} · ${t.t}${t.short?`<small>${t.short}</small>`:""}</div><div class="segs">${(t.steps||[]).map((s,i)=>`<span class="sg ${fcls(s.f)}" title="${i+1}. ${s.s} — ${s.f==null?L.notTested:L.fric[s.f]}" aria-label="${i+1}. ${s.s}: ${s.f==null?L.notTested:L.fric[s.f]}">${i+1}</span>`).join("")}</div><span class="out out-${t.out||"ok"}">${L.out[t.out||"ok"]}</span>${w&&w.f>0?`<div class="worst">${L.worst}: <b class="f${w.f}">${L.stepW} ${w.i}</b> — ${w.s}</div>`:""}</div>`}).join("");
+if(tasks.length){fr.innerHTML=tasks.map(t=>{const w=worstOf(t);return `<div class="trow"><div class="lab">${t.id} · ${t.t}${t.short?`<small>${t.short}</small>`:""}</div><div class="segs">${(t.steps||[]).map((s,i)=>`<span class="sg ${fcls(s.f)}" title="${i+1}. ${s.s} — ${s.f==null?L.notTested:L.fric[s.f]}" aria-label="${i+1}. ${s.s}: ${s.f==null?L.notTested:L.fric[s.f]}">${i+1}</span>`).join("")}</div><span class="out out-${t.out||"ok"}">${L.out[outOf(t)]}</span>${w&&w.f>0?`<div class="worst">${L.worst}: <b class="f${w.f}">${L.stepW} ${w.i}</b> — ${w.s}</div>`:""}</div>`}).join("");
  document.getElementById("fleg").innerHTML=[0,1,2,3].map(f=>`<span style="--c:${["var(--ink)","color-mix(in srgb,var(--amber) 55%,var(--bg))","var(--amber)","var(--red)"][f]}">${L.fric[f]}</span>`).join("")+`<span style="--c:transparent;--b:1px dashed var(--mute)">${L.notTested}</span>`;
 }else{fr.remove();document.getElementById("fleg").remove()}
 // lenses
@@ -1587,7 +1589,7 @@ const cls=s=>s<40?"low":s<60?"mid":"";
 document.getElementById("lensList").innerHTML=Object.keys(G).map(g=>`<div class="group"><h3>${G[g]}</h3>${lenses.filter(l=>l.g==g).map(l=>`<div class="lens">${ic(l.i)}<span>${l.n||l.k}</span><div class="meter"><i class="${cls(l.s)}" style="width:${l.s}%"></i></div><b>${l.s}</b></div>`).join("")}</div>`).join("");
 // walkthrough
 const cwm=v=>{const k=v==null?"x":v;return `<span class="cw cw-${k}">${L.cw[k]}</span>`};
-document.getElementById("walkList").innerHTML=tasks.map(t=>`<div class="task"><h3><span class="tid">${t.id}</span> ${t.t} <span class="out out-${t.out||"ok"}">${L.out[t.out||"ok"]}</span></h3>${t.goal?`<p class="goal">${t.goal}</p>`:""}<div class="scroll"><table class="stack wt"><thead><tr><th>#</th><th>${L.thStep}</th><th>${L.thFric}</th><th>${L.thKnow}</th><th>${L.thSee}</th><th>${L.thRec}</th><th>${L.thNote}</th></tr></thead><tbody>${(t.steps||[]).map((s,i)=>`<tr><td class="n">${i+1}</td><td>${s.s}${s.page?`<br><small class="where">${s.page}</small>`:""}</td><td><span class="fx ${fcls(s.f)}"><i></i>${s.f==null?L.notTested:L.fric[s.f]}</span></td><td>${cwm(s.k)}</td><td>${cwm(s.see)}</td><td>${cwm(s.rec)}</td><td>${s.note||""}</td></tr>`).join("")}</tbody></table></div></div>`).join("");
+document.getElementById("walkList").innerHTML=tasks.map(t=>`<div class="task"><h3><span class="tid">${t.id}</span> ${t.t} <span class="out out-${t.out||"ok"}">${L.out[outOf(t)]}</span></h3>${t.goal?`<p class="goal">${t.goal}</p>`:""}<div class="scroll"><table class="stack wt"><thead><tr><th>#</th><th>${L.thStep}</th><th>${L.thFric}</th><th>${L.thKnow}</th><th>${L.thSee}</th><th>${L.thRec}</th><th>${L.thNote}</th></tr></thead><tbody>${(t.steps||[]).map((s,i)=>`<tr><td class="n">${i+1}</td><td>${s.s}${s.page?`<br><small class="where">${s.page}</small>`:""}</td><td><span class="fx ${fcls(s.f)}"><i></i>${s.f==null?L.notTested:L.fric[s.f]}</span></td><td>${cwm(s.k)}</td><td>${cwm(s.see)}</td><td>${cwm(s.rec)}</td><td>${s.note||""}</td></tr>`).join("")}</tbody></table></div></div>`).join("");
 // heuristics
 const hc=Array.from({length:10},(_,i)=>{const id="H"+(i+1),list=ops.filter(o=>o.h.includes(id));return {id,n:list.length,ids:list.map(o=>"#"+o.id),worst:Math.max(0,...list.map(o=>o.sev))}});
 const hmax=Math.max(1,...hc.map(h=>h.n));
