@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `audit.json` files from `seo-lens-audit` (the new name of `seo-audit`) are recognized; the old name still works.
 - Fixed: `walk.py` hung forever on Playwright 1.58 when a page opened a WebSocket. The socket still never reaches its server.
 - When the product cannot be opened, the skill still delivers the report, the hands-off file and the test plan as a check plan: hypotheses only, every step "not tested".
 - Launch reviews name the candidate and the baseline in the chat reply and can answer "cannot confirm ready".

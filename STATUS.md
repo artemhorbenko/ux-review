@@ -2,10 +2,11 @@
 
 Living state of the work. Update at the end of every session. Public repo: no real site names, client data or private links here.
 
-**Version:** 1.3.0 (2026-11-29, pushed 2026-11-30). Release-prep changes from 2026-12-20 are on the local branch `release-prep`, not pushed.
+**Version:** 1.3.0 (2026-11-29, pushed 2026-11-30). Release-prep changes from 2026-12-20 are on `main` without a version bump.
 
 ## Done recently
 
+- Release prep, part 2 (2026-12-20): shared core knows the new name `seo-lens-audit`. GitHub description and topics set. Version, tag and release: maintainer.
 - Release prep (2026-12-20, local): `walk.py` no longer hangs on Playwright 1.58 (no `ws.close()` in the sync handler; tests 72 of 72 on 1.58 and 1.65); SKILL.md covers a product that cannot be opened; plugin evals 3 of 3, trigger evals 18 of 18. Details in `evals/results.md`.
 - Review round 2 (local): walk.py arms the navigation guard as soon as domcontentloaded returns, runs the cookie-reject click offline, passes raw HTML (page.content()) plus the visible-text length to site_facts.detect_challenge, and exits 2 on a Playwright without route_web_socket (<1.48); build_report embeds every `<` as `\u003c`. New checks in tests/run_tests.sh (consent ping, script-only challenge marker, old Playwright, `<!--` in text).
 - Review round 3 (Codex, local): walk.py aborts script requests (fetch/XHR/beacon) from the reject click until the page closes (a delayed GET after going back online was sent); custom `rules` add to the defaults; shared core: site_facts refuses a redirect or sitemap entry from a public site into a local/private address; claims.py --check takes audit.json and fails when the top-3 header was edited; diff_audit gives a clean error on a non-object item; the hook validates a file whose unknown "skill" matches no schema (with a warning) instead of staying silent; NaN/Infinity rejected; source fields type-checked; credential URLs caught in userinfo and percent-encoded names.

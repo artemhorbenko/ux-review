@@ -96,7 +96,7 @@ The skill works with just a URL and a browser. Evidence makes severity sharper:
 - **Accessibility Auditor** and **Persona Walkthrough Specialist** agents: screen-reader depth, or a single-landing-page CRO read, after this review.
 - **ce-doc-review** (compound-engineering) to review the hands-off brief before an agent implements it.
 - **dataviz** for chart colours when you extend the report; **skill-creator** for tuning the trigger description.
-- The sibling skills: `ui-review` (visual polish), `product-lens-audit` (strategy, pricing model), `seo-audit`, `qa-audit`, `competitor-teardown`.
+- The sibling skills: `ui-review` (visual polish), `product-lens-audit` (strategy, pricing model), `seo-lens-audit`, `qa-audit`, `competitor-teardown`.
 
 ## Build and check a report yourself
 

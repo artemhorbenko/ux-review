@@ -59,4 +59,4 @@ Before committing a template or script change, run `sh tests/run_tests.sh` (with
 
 ## Related repos
 
-All under github.com/artemhorbenko, same report core and design: `product-lens-audit` (strategy; the shared core changes land there first, then are copied), `seo-audit`, `qa-audit`, `ui-review` (visual polish), `competitor-teardown` (competitor comparisons).
+All under github.com/artemhorbenko, same report core and design: `product-lens-audit` (strategy; the shared core changes land there first, then are copied), `seo-lens-audit`, `qa-audit`, `ui-review` (visual polish), `competitor-teardown` (competitor comparisons).
