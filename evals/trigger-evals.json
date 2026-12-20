@@ -12,7 +12,7 @@
   "should_trigger": true
  },
  {
-  "query": "Check our checkout for usability problems on mobile before launch",
+  "query": "Check the checkout on https://parcelly.example for usability problems on mobile before launch",
   "should_trigger": true
  },
  {
@@ -20,19 +20,19 @@
   "should_trigger": true
  },
  {
-  "query": "Зроби UX-аудит мого сайту",
+  "query": "Зроби UX-аудит мого сайту https://parcelly.example",
   "should_trigger": true
  },
  {
-  "query": "Подивись, чи зручно на сайті знайти ціну й записатися на демо",
+  "query": "Подивись, чи зручно на сайті https://parcelly.example знайти ціну й записатися на демо",
   "should_trigger": true
  },
  {
-  "query": "Our onboarding has a lot of drop-off; review the UX, screenshots attached",
+  "query": "Our onboarding at https://app.parcelly.example has a lot of drop-off; review the UX",
   "should_trigger": true
  },
  {
-  "query": "Write a usability test plan for our site's key tasks and list the UX issues",
+  "query": "Write a usability test plan for the key tasks of https://parcelly.example and list the UX issues",
   "should_trigger": true
  },
  {

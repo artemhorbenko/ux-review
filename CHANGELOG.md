@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `walk.py` hung forever on Playwright 1.58 when a page opened a WebSocket. The socket still never reaches its server.
+- When the product cannot be opened, the skill still delivers the report, the hands-off file and the test plan as a check plan: hypotheses only, every step "not tested".
+- Launch reviews name the candidate and the baseline in the chat reply and can answer "cannot confirm ready".
+
 ## 1.3.0 - 2026-11-29
 
 - **The host you name is the product**, even a subdomain. New start question: is a redesign or migration in progress? With a launch candidate the review runs in launch-readiness mode: the report opens with a ready / not ready verdict and its blockers, and the hands-off brief starts with them.

@@ -25,8 +25,8 @@ Never sends anything (defense in depth; the host blocklist is the last layer, no
     top-level navigation is aborted and logged (a script or a focus handler that sends the browser
     elsewhere); popups are closed at once and logged;
   - routing is on the browser context, so popups and iframes are covered too; service workers are
-    blocked (they could bypass routing) and WebSockets are closed before they connect (Playwright
-    1.48+ is required for that; an older one makes walk.py exit 2);
+    blocked (they could bypass routing) and WebSockets never reach their server (a local stub
+    answers; Playwright 1.48+ is required for that, an older one makes walk.py exit 2);
   - the cookie-reject click and the keyboard Tab pass run with navigation blocked and the context
     offline, so click and focus/blur handlers cannot navigate or fire requests; from the reject
     click until the page closes, script-initiated requests (fetch, XHR, beacons, EventSource,
@@ -311,11 +311,9 @@ class Guard:
             self.record("SUBMIT", detail, f"{kind} cancelled (never submit)")
 
     def on_ws(self, ws):
+        # Routed and never connected to the server: the page talks to a local stub, nothing leaves.
+        # Do not call ws.close() here: in a sync handler it hangs forever on Playwright 1.58.
         self.record("WS", ws.url, "WebSocket blocked")
-        try:
-            ws.close()
-        except Exception:
-            pass
 
     def on_route(self, route):
         req = route.request
