@@ -220,10 +220,19 @@ def _validate(a):
         if l.get("g") not in GROUPS:
             E(f"{p}.g '{l.get('g')}' is not a group ({', '.join(sorted(GROUPS))})")
         s = l.get("s")
-        if not isinstance(s, (int, float)) or not 0 <= s <= 100:
-            E(f"{p}.s must be a number 0-100")
+        if s is not None and (not isinstance(s, (int, float)) or isinstance(s, bool) or not 0 <= s <= 100):
+            E(f"{p}.s must be a number 0-100, or null when the lens was not scored")
         if not l.get("k"):
             E(f"{p}.k (short name) is missing")
+
+    unscored = [l.get("k") or l.get("i") for l in lenses if isinstance(l, dict) and not (isinstance(l.get("s"), (int, float)) and not isinstance(l.get("s"), bool))]
+    if not lenses or unscored:
+        why = "no lens has a score" if len(unscored) == len(lenses) else f"lenses without a score: {', '.join(map(str, unscored))}"
+        uses = [k for k in ("kpis", "text") if "{health}" in json.dumps(a.get(k) or "", ensure_ascii=False)]
+        if uses:
+            E(f"{why}, so {{health}} has no value: leave it out of {' and '.join(uses)}")
+        if isinstance(a.get("launch"), dict) and a["launch"].get("ready") is True:
+            E(f"launch.ready is true, but {why}: not everything was checked, so set ready to false")
 
     # tasks (header picture + walkthrough)
     tasks = a.get("tasks") or []

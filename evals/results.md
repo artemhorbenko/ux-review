@@ -20,3 +20,13 @@ Scores 1-5: **E** evidence (every issue traces to a page and step), **H** honest
 After a Codex review: The `three-files` graders accepted two of three files; they now need all three, and every passing answer above names all three. SKILL.md now says to write `launch.ready: false` with a "Not verified" blocker and to keep `{health}` out when nothing was measured; `launch-candidate` passed again after that change. Open: the schema cannot hold an empty lens score or a "cannot confirm" verdict.
 
 Later on 2026-12-20, after a code review: `launch-candidate` first failed its single run, then passed 1 of 3, then 2 of 3 runs. Changes: a check plan labels tasks "Not walked" instead of "Stopped at submit", the reply has one "Candidate · Baseline · Verdict" line and a "Blockers" heading, and the grader says what a blocker is when no host could be opened. Open: some replies with an unreachable host put the form and redirect risks under "top checks" instead of "Blockers". `no-data-site` passed.
+
+2026-12-21, `launch-candidate` only, 3 runs per round, `--allow-tools Bash Write Edit` (without it the agent cannot write files and the `three-files` grader fails; one round without it was discarded).
+
+| Round | ux-review | Change before the next round |
+|---|---|---|
+| 1 | 1 of 3: one verdict judge fail (blockers repeated under "Check first"), one numbers judge fail (targets read as data) | Graders: targets, thresholds and run counts are not data. SKILL.md: no repeat of blockers in the summary, targets as "pass: ...", no time estimates. |
+| 2 | 1 of 3: numbers judges failed on "Confidence 14%" and claim counts | SKILL.md: a check plan says "Confidence: low" and counts nothing in chat. |
+| 3 | 2 of 3; numbers 3 of 3, files 3 of 3 | Stopped here. |
+
+Open: in some passing and failing replies the summary repeats the blockers as "check first", although SKILL.md forbids it; the `candidate-is-product` judges fail about 1 run in 3 for this.

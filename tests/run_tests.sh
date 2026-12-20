@@ -197,6 +197,55 @@ EOF
 $PY $S/scripts/build_handoff.py "$T/plan.json" "$T/plan.md" >/dev/null 2>&1
 grep -q "not walked" "$T/plan.md" && ! grep -q "stopped at submit" "$T/plan.md" && ok "handoff: check plan says not walked" || no "handoff: check plan label"
 
+# a check plan with launch: null lens scores, no {health}, verdict "cannot confirm ready"
+$PY - "$T/plan.json" "$T/plan-launch.json" "$T/plan-bad.json" <<'EOF2'
+import json, sys
+a = json.load(open(sys.argv[1]))
+for l in a["lenses"]:
+    l["s"] = None
+a["kpis"] = [k for k in a["kpis"] if "{health}" not in str(k.get("v"))]
+a["launch"] = {"candidate": "new.example.com", "baseline": "www.example.com", "ready": False,
+               "blockers": ["Not verified: the host could not be opened"]}
+json.dump(a, open(sys.argv[2], "w"))
+a["launch"]["ready"] = True
+a["kpis"].append({"v": "{health}/100", "l": "UX health"})
+json.dump(a, open(sys.argv[3], "w"))
+EOF2
+$PY $S/scripts/validate_audit.py "$T/plan-launch.json" >"$T/pl.val" 2>&1 && ok "validate: null lens scores accepted" || { no "validate: null lens scores"; cat "$T/pl.val"; }
+$PY $S/scripts/validate_audit.py "$T/plan-bad.json" >"$T/pb.val" 2>&1
+grep -q "no lens has a score, so {health}" "$T/pb.val" && grep -q "launch.ready is true, but no lens has a score" "$T/pb.val" && ok "validate: unscored audit cannot use {health} or be ready" || { no "validate: unscored checks"; cat "$T/pb.val"; }
+$PY - "$S/assets/example-audit.en.json" "$T/mixed.json" <<'EOF2'
+import json, sys
+a = json.load(open(sys.argv[1]))
+for l in a["lenses"][1:]:
+    l["s"] = None
+a["text"]["headline"] = "UX health is {health}/100"
+a["launch"] = {"candidate": "new.example.com", "ready": True, "blockers": []}
+json.dump(a, open(sys.argv[2], "w"))
+EOF2
+$PY $S/scripts/validate_audit.py "$T/mixed.json" >"$T/mx.val" 2>&1
+grep -q "lenses without a score.*{health} has no value: leave it out of text" "$T/mx.val" && grep -q "launch.ready is true, but lenses without a score" "$T/mx.val" && ok "validate: partly scored audit cannot use {health} or be ready" || { no "validate: partly scored"; cat "$T/mx.val"; }
+$PY $S/scripts/build_handoff.py "$T/plan-launch.json" "$T/pl.md" >/dev/null 2>&1
+grep -q "worst friction not tested" "$T/pl.md" && ! grep -q "worst friction 0/3" "$T/pl.md" && ok "handoff: unwalked task friction is not tested" || no "handoff: unwalked friction"
+grep -q "cannot confirm ready" "$T/pl.md" && ok "handoff: unscored launch says cannot confirm ready" || no "handoff: cannot confirm ready"
+$PY $S/scripts/build_report.py "$T/plan-launch.json" "$T/pl.html" >/dev/null 2>&1 && ok "build_report: null lens scores" || no "build_report: null lens scores"
+if $PY -c "import playwright" 2>/dev/null; then
+  $PY - "$T/pl.html" <<'EOF2' && ok "report: cannot confirm ready, lenses show a dash" || no "report: unscored render"
+import sys
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("file://" + sys.argv[1])
+    vd = pg.inner_text("#launch"); dashes = pg.locator("#lensList .lens b").all_inner_texts()
+    b.close()
+assert not errs, errs
+assert "Cannot confirm ready" in vd, vd
+assert dashes and all(d == "—" for d in dashes), dashes
+EOF2
+fi
+
 # hook: validates an audit.json write, silent for other files, never fails
 H=plugins/ux-review/hooks/validate_on_write.py
 cp $S/assets/example-audit.en.json "$T/audit.json"

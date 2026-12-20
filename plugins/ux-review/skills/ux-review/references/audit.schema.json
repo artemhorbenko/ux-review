@@ -408,9 +408,13 @@
       ]
      },
      "s": {
-      "type": "number",
+      "type": [
+       "number",
+       "null"
+      ],
       "minimum": 0,
-      "maximum": 100
+      "maximum": 100,
+      "description": "Lens score 0-100; null when the lens was not scored (nothing could be opened)"
      }
     }
    }

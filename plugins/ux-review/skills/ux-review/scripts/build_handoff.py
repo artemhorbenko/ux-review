@@ -83,8 +83,8 @@ L = {
                cheap="Cheapest check", metric="Metric", effort="Effort", risk="Risk / guardrail", alt="Alternatives rejected", pm="Pre-mortem", hypo="Hypothesis",
                copy="Copy variants", top="top 3", dep="Depends on", glossary="Glossary", testplan="Usability-test plan (5 tasks)", who="Participants", n="How many", method="Format", before="Before the session",
                start="Start", ok="Success", watch="Watch for", ask="Ask afterwards", measure="Measure", after="After the sessions",
-               sevn=["", "cosmetic", "minor", "major", "blocker"], worstf="worst friction",
-               launch="Launch readiness", cand="Candidate", base="Baseline", ready="Verdict", rdy="ready", nrdy="not ready", lblock="Blockers before launch",
+               sevn=["", "cosmetic", "minor", "major", "blocker"], worstf="worst friction", untested="not tested",
+               launch="Launch readiness", cand="Candidate", base="Baseline", ready="Verdict", rdy="ready", nrdy="not ready", cant="cannot confirm ready (nothing was scored)", lblock="Blockers before launch",
                blockers="Blockers (severity 4) — fix whatever their ICE rank", prev="Since the last audit", pst="State", psrc="Source",
                pstn={"fixed": "fixed", "partial": "partly fixed", "open": "still open", "new": "new", "na": "no longer applies", "decided": "decided"},
                decided="Decided — do not re-propose", cost="Cost", attach="Attachments", rerun="Re-run on", donek="Tasks done without trouble",
@@ -105,8 +105,8 @@ L = {
                cheap="Найдешевша перевірка", metric="Метрика", effort="Зусилля", risk="Ризик / запобіжник", alt="Відкинуті альтернативи", pm="Pre-mortem", hypo="Гіпотеза",
                copy="Варіанти тексту", top="топ-3", dep="Залежить від", glossary="Глосарій", testplan="План юзабіліті-тесту (5 завдань)", who="Учасники", n="Скільки", method="Формат", before="Перед сесією",
                start="Старт", ok="Успіх", watch="Що спостерігати", ask="Спитати після", measure="Що вимірювати", after="Після сесій",
-               sevn=["", "косметична", "дрібна", "серйозна", "блокер"], worstf="найбільше тертя",
-               launch="Готовність до запуску", cand="Кандидат", base="Поточний сайт", ready="Вердикт", rdy="готовий", nrdy="не готовий", lblock="Блокери перед запуском",
+               sevn=["", "косметична", "дрібна", "серйозна", "блокер"], worstf="найбільше тертя", untested="не перевірено",
+               launch="Готовність до запуску", cand="Кандидат", base="Поточний сайт", ready="Вердикт", rdy="готовий", nrdy="не готовий", cant="неможливо підтвердити готовність (нічого не оцінено)", lblock="Блокери перед запуском",
                blockers="Блокери (серйозність 4) — виправити незалежно від місця в ICE", prev="Що змінилося з минулого аудиту", pst="Стан", psrc="Джерело",
                pstn={"fixed": "виправлено", "partial": "частково", "open": "досі відкрито", "new": "нове", "na": "більше не стосується", "decided": "вирішено"},
                decided="Вирішено — не пропонувати знову", cost="Ціна рішення", attach="Додатки", rerun="Повторити аудит", donek="Задачі без труднощів",
@@ -145,7 +145,8 @@ def build(a):
     sources = a.get("sources") or []
     utasks = a.get("tasks") or []
     by_tid = {u.get("id"): u for u in utasks}
-    health = round(sum(l.get("s", 0) for l in lenses) / len(lenses)) if lenses else 0
+    scored = [l["s"] for l in lenses if isinstance(l.get("s"), (int, float)) and not isinstance(l.get("s"), bool)]
+    health = round(sum(scored) / len(scored)) if scored and len(scored) == len(lenses) else "—"
     conf = round(sum({"ok": 1, "demo": .6}.get(s.get("status"), 0) for s in sources) / len(sources) * 100) if sources else 0
     qw = sum(1 for o in ops if o.get("I", 0) >= 6 and 11 - o.get("E", 0) <= 5)
     done = sum(1 for u in utasks if u.get("out") == "ok")
@@ -237,7 +238,9 @@ def build(a):
         w(f"- **{t['cand']}:** {la['candidate']}")
         if la.get("baseline"):
             w(f"- **{t['base']}:** {la['baseline']}")
-        if la.get("ready") is not None:
+        if not scored:
+            w(f"- **{t['ready']}:** {t['cant']}")
+        elif la.get("ready") is not None:
             w(f"- **{t['ready']}:** {t['rdy'] if la['ready'] else t['nrdy']}")
         if la.get("blockers"):
             w(f"- **{t['lblock']}:**")
@@ -282,8 +285,9 @@ def build(a):
         w(f"### {t['walked']}")
         w("")
         for u in utasks:
-            worst = max((s.get("f") or 0 for s in u.get("steps") or []), default=0)
-            w(f"- {u['id']} {u.get('t')} — {t['out'].get(outcome(u), outcome(u))}; {count(lang, len(u.get('steps') or []), STEPS)}, {t['worstf']} {worst}/3")
+            fs = [s.get("f") for s in u.get("steps") or [] if isinstance(s.get("f"), (int, float))]
+            worst = f"{max(fs)}/3" if fs else t["untested"]
+            w(f"- {u['id']} {u.get('t')} — {t['out'].get(outcome(u), outcome(u))}; {count(lang, len(u.get('steps') or []), STEPS)}, {t['worstf']} {worst}")
         w("")
     if a.get("answers"):
         w(f"### {t['answers']}")

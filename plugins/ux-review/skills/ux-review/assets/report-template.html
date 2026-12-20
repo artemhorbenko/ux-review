@@ -1500,7 +1500,7 @@ const UI={
   opt:"Виправити",ex:"Переосмислити",obs:"спостережено",hyp:"гіпотеза",hypo:"Гіпотеза",metricOk:"Метрика успіху",test:"Найдешевша перевірка",
   why:"Що побачили",change:"Запропонована зміна",todo:"Що зробити",metric:"Метрика",effort:"Зусилля",risk:"Ризик",rtype:"Тип ризику",thr:"Поріг успіху",pm:"Pre-mortem",alt:"Розглянуті альтернативи",copy:"Варіанти тексту",
   where:"Де",heurL:"Евристики",sevL:"Серйозність",verify:"Перевірити з користувачами",vTask:"Завдання",vOk:"Успіх, якщо",vWatch:"Що спостерігати",
-  sev:["","косметична","дрібна","серйозна","блокер"],fric:["немає","дрібне","серйозне","блокер"],notTested:"не перевірено",
+  sev:["","косметична","дрібна","серйозна","блокер"],fric:["немає","дрібне","серйозне","блокер"],notTested:"не перевірено",noScore:"без оцінки",cantConfirm:"Неможливо підтвердити готовність",
   out:{ok:"Виконано",hard:"З труднощами",fail:"Не вдалося",stop:"Зупинено перед відправкою",none:"Не пройдено"},cw:{y:"Так",p:"Частково",n:"Ні",x:"—"},
   worst:"Найгірший крок",stepW:"крок",persona:"Персона",
   tpWho:"Учасники",tpN:"Скільки",tpMethod:"Формат",tpBefore:"Перед сесією",tpStart:"Старт",tpOk:"Успіх",tpWatch:"Що спостерігати",tpAsk:"Спитати після",tpMeasure:"Що вимірювати",tpAfter:"Після сесій",
@@ -1522,7 +1522,7 @@ const UI={
   opt:"Fix",ex:"Rethink",obs:"observed",hyp:"hypothesis",hypo:"Hypothesis",metricOk:"Success metric",test:"Cheapest check",
   why:"What we saw",change:"Proposed change",todo:"What to do",metric:"Metric",effort:"Effort",risk:"Risk",rtype:"Risk type",thr:"Success threshold",pm:"Pre-mortem",alt:"Alternatives considered",copy:"Copy variants",
   where:"Where",heurL:"Heuristics",sevL:"Severity",verify:"Verify with users",vTask:"Task",vOk:"Success when",vWatch:"Watch for",
-  sev:["","cosmetic","minor","major","blocker"],fric:["none","minor","major","blocker"],notTested:"not tested",
+  sev:["","cosmetic","minor","major","blocker"],fric:["none","minor","major","blocker"],notTested:"not tested",noScore:"not scored",cantConfirm:"Cannot confirm ready",
   out:{ok:"Done",hard:"Done with trouble",fail:"Failed",stop:"Stopped at submit",none:"Not walked"},cw:{y:"Yes",p:"Partly",n:"No",x:"—"},
   worst:"Worst step",stepW:"step",persona:"Persona",
   tpWho:"Participants",tpN:"How many",tpMethod:"Format",tpBefore:"Before the session",tpStart:"Start",tpOk:"Success",tpWatch:"Watch for",tpAsk:"Ask afterwards",tpMeasure:"What to measure",tpAfter:"After the sessions",
@@ -1551,7 +1551,7 @@ const top3=sorted.slice(0,3).map(o=>o.id);
 const plans=D.plans||{},detail=D.detail||{};
 const sources=(D.sources||[]).map(s=>[s.name,s.note,s.status]);
 const GL={},ALIAS={};Object.entries(RAW.glossary||{}).forEach(([k,v])=>{GL[k]={g:esc(v.g),d:esc(v.d)};(v.aliases||[]).forEach(a=>{if(a&&!(a in ALIAS))ALIAS[a]=k})});
-const health=lenses.length?Math.round(lenses.reduce((a,b)=>a+b.s,0)/lenses.length):0;
+const scored=lenses.filter(l=>typeof l.s=="number"),health=scored.length&&scored.length==lenses.length?Math.round(scored.reduce((a,b)=>a+b.s,0)/scored.length):"—";
 const qw=ops.filter(o=>o.I>=6&&o.eff<=5).length;
 const conf=sources.length?Math.round(sources.reduce((a,s)=>a+(s[2]=="ok"?1:s[2]=="demo"?.6:0),0)/sources.length*100):0;
 // "stop" with no step tested: nobody walked the task, so do not say it was stopped at a submit.
@@ -1569,8 +1569,8 @@ const kpiv=v=>{const raw=String(v),x=tok(raw);let h=/\d/.test(x)?x.replace(/(^|\
 document.getElementById("kpis").innerHTML=(D.kpis||[]).map(k=>{const nd=k.v==null||k.v==="";return `<div class="kpi"><div class="num${nd?" nd":k.hot?" red":""}">${nd?"—":kpiv(k.v)}</div><small>${tok(k.l)}${nd?" · "+L.noData:""}</small></div>`}).join("");
 // launch readiness verdict
 const LA=D.launch,lae=document.getElementById("launch");
-if(LA&&LA.candidate){const sev4=ops.filter(o=>o.sev==4),ready=LA.ready!=null?LA.ready:!(sev4.length||tasks.some(t=>t.out=="fail")||(LA.blockers||[]).length);lae.classList.toggle("no",!ready);
- lae.innerHTML=`<span class="vd">${ready?"✓ "+L.rdy:"✕ "+L.nrdy}</span><div><p><b>${L.cand}:</b> ${LA.candidate}${LA.baseline?` · <b>${L.base}:</b> ${LA.baseline}`:""}</p>${(LA.blockers||[]).length?`<p style="margin-top:6px"><b>${L.lblock}:</b></p><ul>${LA.blockers.map(b=>`<li>${b}</li>`).join("")}</ul>`:""}</div>`}else lae.remove();
+if(LA&&LA.candidate){const sev4=ops.filter(o=>o.sev==4),unv=!scored.length,ready=!unv&&(LA.ready!=null?LA.ready:!(sev4.length||tasks.some(t=>t.out=="fail")||(LA.blockers||[]).length));lae.classList.toggle("no",!ready);
+ lae.innerHTML=`<span class="vd">${ready?"✓ "+L.rdy:unv?"? "+L.cantConfirm:"✕ "+L.nrdy}</span><div><p><b>${L.cand}:</b> ${LA.candidate}${LA.baseline?` · <b>${L.base}:</b> ${LA.baseline}`:""}</p>${(LA.blockers||[]).length?`<p style="margin-top:6px"><b>${L.lblock}:</b></p><ul>${LA.blockers.map(b=>`<li>${b}</li>`).join("")}</ul>`:""}</div>`}else lae.remove();
 const pe=document.getElementById("persona");if(D.persona)pe.innerHTML=`<b>${L.persona}:</b> ${D.persona}`+(D.arrival&&(D.arrival.query||D.arrival.source)?` · ${[D.arrival.query?`“${D.arrival.query}”`:"",D.arrival.source||""].filter(Boolean).join(", ")}`:"");else pe.remove();
 // five-second test per entry page
 const ENT=D.entry||[],ene=document.getElementById("entry");
@@ -1586,7 +1586,7 @@ if(tasks.length){fr.innerHTML=tasks.map(t=>{const w=worstOf(t);return `<div clas
 // lenses
 const ic=(id,c="")=>`<svg class="ico ${c}"><use href="#i-${id}"/></svg>`;
 const cls=s=>s<40?"low":s<60?"mid":"";
-document.getElementById("lensList").innerHTML=Object.keys(G).map(g=>`<div class="group"><h3>${G[g]}</h3>${lenses.filter(l=>l.g==g).map(l=>`<div class="lens">${ic(l.i)}<span>${l.n||l.k}</span><div class="meter"><i class="${cls(l.s)}" style="width:${l.s}%"></i></div><b>${l.s}</b></div>`).join("")}</div>`).join("");
+document.getElementById("lensList").innerHTML=Object.keys(G).map(g=>`<div class="group"><h3>${G[g]}</h3>${lenses.filter(l=>l.g==g).map(l=>`<div class="lens">${ic(l.i)}<span>${l.n||l.k}</span>${l.s==null?`<div class="meter"></div><b title="${L.noScore}" aria-label="${L.noScore}">—</b>`:`<div class="meter"><i class="${cls(l.s)}" style="width:${l.s}%"></i></div><b>${l.s}</b>`}</div>`).join("")}</div>`).join("");
 // walkthrough
 const cwm=v=>{const k=v==null?"x":v;return `<span class="cw cw-${k}">${L.cw[k]}</span>`};
 document.getElementById("walkList").innerHTML=tasks.map(t=>`<div class="task"><h3><span class="tid">${t.id}</span> ${t.t} <span class="out out-${t.out||"ok"}">${L.out[outOf(t)]}</span></h3>${t.goal?`<p class="goal">${t.goal}</p>`:""}<div class="scroll"><table class="stack wt"><thead><tr><th>#</th><th>${L.thStep}</th><th>${L.thFric}</th><th>${L.thKnow}</th><th>${L.thSee}</th><th>${L.thRec}</th><th>${L.thNote}</th></tr></thead><tbody>${(t.steps||[]).map((s,i)=>`<tr><td class="n">${i+1}</td><td>${s.s}${s.page?`<br><small class="where">${s.page}</small>`:""}</td><td><span class="fx ${fcls(s.f)}"><i></i>${s.f==null?L.notTested:L.fric[s.f]}</span></td><td>${cwm(s.k)}</td><td>${cwm(s.see)}</td><td>${cwm(s.rec)}</td><td>${s.note||""}</td></tr>`).join("")}</tbody></table></div></div>`).join("");
@@ -1650,10 +1650,10 @@ const drawRadar=()=>{const W=rd.clientWidth,H=rd.clientHeight,cx=W/2,cy=H/2,R=Ma
  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/N;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
  let s="";[25,50,75,100].forEach(v=>{s+=`<polygon points="${lenses.map((_,i)=>pt(i,R*v/100).join(",")).join(" ")}" fill="none" stroke="var(--line)"/>`});
  lenses.forEach((_,i)=>{const[x,y]=pt(i,R);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`});
- s+=`<polygon points="${lenses.map((l,i)=>pt(i,R*l.s/100).join(",")).join(" ")}" fill="var(--ink)" fill-opacity=".12" stroke="var(--ink)" stroke-width="2"/>`;
- lenses.forEach((l,i)=>{const[x,y]=pt(i,R*l.s/100);s+=`<circle cx="${x}" cy="${y}" r="${l.s<40?6:4}" fill="${l.s<40?"var(--red)":"var(--ink)"}"/>`;
+ if(scored.length==N)s+=`<polygon points="${lenses.map((l,i)=>pt(i,R*l.s/100).join(",")).join(" ")}" fill="var(--ink)" fill-opacity=".12" stroke="var(--ink)" stroke-width="2"/>`;
+ lenses.forEach((l,i)=>{const lo=l.s!=null&&l.s<40;if(l.s!=null){const[x,y]=pt(i,R*l.s/100);s+=`<circle cx="${x}" cy="${y}" r="${lo?6:4}" fill="${lo?"var(--red)":"var(--ink)"}"/>`}
   const[lx,ly]=pt(i,R+16);const anc=Math.abs(lx-cx)<8?"middle":lx>cx?"start":"end";
-  s+=`<text x="${lx}" y="${ly+4}" text-anchor="${anc}" fill="${l.s<40?"var(--red)":"var(--mute)"}" font-weight="${l.s<40?700:400}">${l.k}</text>`});
+  s+=`<text x="${lx}" y="${ly+4}" text-anchor="${anc}" fill="${lo?"var(--red)":"var(--mute)"}" font-weight="${lo?700:400}">${l.k}${l.s==null?" —":""}</text>`});
  s+=`<text x="${cx}" y="${cy-R*.25-4}" text-anchor="middle" fill="var(--mute)">25</text><text x="${cx}" y="${cy-R*.75-4}" text-anchor="middle" fill="var(--mute)">75</text>`;
  rd.innerHTML=`<svg>${s}</svg>`};
 new ResizeObserver(drawRadar).observe(rd);

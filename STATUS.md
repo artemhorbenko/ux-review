@@ -6,6 +6,7 @@ Living state of the work. Update at the end of every session. Public repo: no re
 
 ## Done recently
 
+- Open gaps closed (2026-12-21): lens scores may be `null` (schema, validator, template, hands-off); an audit with no scored lens shows "Cannot confirm ready" and cannot use `{health}` or `launch.ready: true`; the launch reply lists every unverified point under "Blockers". Tests 78 of 78. Versioning: no bump until the marketplace release, which will be 1.0.0 (maintainer decision 2026-12-21).
 - Release prep, part 2 (2026-12-20): shared core knows the new name `seo-lens-audit`. GitHub description and topics set. Version, tag and release: maintainer.
 - Release prep (2026-12-20, local): `walk.py` no longer hangs on Playwright 1.58 (no `ws.close()` in the sync handler; tests 72 of 72 on 1.58 and 1.65); SKILL.md covers a product that cannot be opened; plugin evals 3 of 3, trigger evals 18 of 18. Details in `evals/results.md`.
 - Review round 2 (local): walk.py arms the navigation guard as soon as domcontentloaded returns, runs the cookie-reject click offline, passes raw HTML (page.content()) plus the visible-text length to site_facts.detect_challenge, and exits 2 on a Playwright without route_web_socket (<1.48); build_report embeds every `<` as `\u003c`. New checks in tests/run_tests.sh (consent ping, script-only challenge marker, old Playwright, `<!--` in text).
@@ -23,8 +24,7 @@ Living state of the work. Update at the end of every session. Public repo: no re
 
 ## Next
 
-0. Make `launch-candidate` (plugin eval) stable: 2 of 3 runs pass on 2026-12-20, see `evals/results.md`.
-0. Allow `null` lens scores and a "cannot confirm ready" launch verdict in the schema, validator, template and hands-off file (found 2026-12-20).
+0. `launch-candidate` plugin eval passes 2 of 3 runs (2026-12-21): replies sometimes repeat the blockers in the summary. See `evals/results.md`.
 1. Maintainer: review and push the 1.3.0 commits; create git tags v1.0.0–v1.3.0 and a GitHub Release (the session cannot push tags).
 2. Maintainer: share the public demo artifact publicly (it is published but private until shared).
 3. Test the install in Claude Code desktop and in the Claude app (upload the ZIP).

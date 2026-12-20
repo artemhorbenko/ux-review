@@ -6,6 +6,9 @@
 - Fixed: `walk.py` hung forever on Playwright 1.58 when a page opened a WebSocket. The socket still never reaches its server.
 - When the product cannot be opened, the skill still delivers the report, the hands-off file and the test plan as a check plan: hypotheses only, every step "not tested", every task "Not walked".
 - Launch reviews name the candidate and the baseline in the chat reply and can answer "cannot confirm ready".
+- A check plan (nothing could be opened) now leaves every lens score empty (`s: null`) instead of a placeholder 50. The report shows "—" for each lens and the launch verdict "Cannot confirm ready"; the hands-off brief says the same.
+- A launch check that measured nothing answers in a fixed shape: one "Candidate · Baseline · Verdict" line, every unchecked point under "Blockers" as "Not verified: ...", "Confidence: low", no time estimates.
+- Fixed: the hands-off brief showed "worst friction 0/3" for a task that was not walked; it now says "not tested".
 
 ## 1.3.0 - 2026-11-29
 
